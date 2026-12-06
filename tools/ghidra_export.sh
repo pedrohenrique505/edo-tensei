@@ -22,12 +22,19 @@ SCRIPT=(-scriptPath "$ROOT/tools/ghidra;$EXPORT_SCRIPT_DIR"
         -postScript ExportPS2Functions.java
         "$OUT_DIR/$NAME.toml" "$OUT_DIR/$NAME.csv")
 
-if [ -d "$PROJ_DIR/EdoTensei_headless.rep" ]; then
-  "$GHIDRA/support/analyzeHeadless" "$PROJ_DIR" EdoTensei_headless \
+PROJECT=EdoTensei_headless
+IMPORT=()
+if [[ "$NAME" == SLES_556.05 ]]; then
+  PROJECT=EdoTensei_pal
+  IMPORT=(-preScript SetMainCodeRange.java)
+fi
+
+if [ -d "$PROJ_DIR/$PROJECT.rep" ]; then
+  "$GHIDRA/support/analyzeHeadless" "$PROJ_DIR" "$PROJECT" \
     -process "$NAME" -noanalysis "${SCRIPT[@]}"
 else
-  "$GHIDRA/support/analyzeHeadless" "$PROJ_DIR" EdoTensei_headless \
-    -import "$ELF" -processor "r5900:LE:32:default" "${SCRIPT[@]}"
+  "$GHIDRA/support/analyzeHeadless" "$PROJ_DIR" "$PROJECT" \
+    -import "$ELF" -processor "r5900:LE:32:default" "${SCRIPT[@]}" "${IMPORT[@]}"
 fi
 
 echo "Saída em: $OUT_DIR"
