@@ -5,7 +5,27 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 UP="${PS2RECOMP_DIR:-$ROOT/external/PS2Recomp}"
-for p in "$ROOT"/patches/ps2recomp/*.patch; do
+patches=("$ROOT"/patches/ps2recomp/*.patch)
+receipt="$(git -C "$UP" rev-parse --path-format=absolute --git-path edo-tensei-patches)"
+fingerprint() {
+  {
+    sha256sum "${patches[@]}" | cut -d ' ' -f 1
+    git -C "$UP" rev-parse HEAD
+    git -C "$UP" diff --no-ext-diff --binary HEAD
+    git -C "$UP" ls-files --others --exclude-standard -z |
+      while IFS= read -r -d '' path; do
+        printf '%s\0' "$path"
+        git -C "$UP" hash-object -- "$path"
+      done
+  } | sha256sum
+}
+
+if [[ -f "$receipt" && "$(cat "$receipt")" == "$(fingerprint)" ]]; then
+  echo "Série de patches já aplicada."
+  exit 0
+fi
+
+for p in "${patches[@]}"; do
   [ -e "$p" ] || continue
   # Um patch posterior pode modificar um arquivo criado por um patch anterior:
   # nesse caso nem o reverse -C0 reconhece o conteúdo original inteiro.
@@ -27,3 +47,5 @@ for p in "$ROOT"/patches/ps2recomp/*.patch; do
     git -C "$UP" apply --check "$p"
   fi
 done
+
+fingerprint > "$receipt"
