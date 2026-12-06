@@ -1,6 +1,7 @@
-diff --git a/ps2xIOP/include/ps2x/iop/iop_subsystem.h b/ps2xIOP/include/ps2x/iop/iop_subsystem.h
---- a/ps2xIOP/include/ps2x/iop/iop_subsystem.h
-+++ b/ps2xIOP/include/ps2x/iop/iop_subsystem.h
+diff --git i/ps2xIOP/include/ps2x/iop/iop_subsystem.h w/ps2xIOP/include/ps2x/iop/iop_subsystem.h
+index 68fec81..6cd8ce1 100644
+--- i/ps2xIOP/include/ps2x/iop/iop_subsystem.h
++++ w/ps2xIOP/include/ps2x/iop/iop_subsystem.h
 @@ -31,6 +31,7 @@ namespace ps2x::iop
          [[nodiscard]] RpcAbi selectRpcAbi(const RpcAbiRequest &request) const;
          [[nodiscard]] bool canBindRpc(uint32_t sid) const noexcept;
@@ -9,27 +10,11 @@ diff --git a/ps2xIOP/include/ps2x/iop/iop_subsystem.h b/ps2xIOP/include/ps2x/iop
          void onSifTransfer(const SifTransfer &transfer);
  
          // Physical IOP RAM access shared by the emulator, SIF DMA, and HLE services. Addresses are IOP addresses.
-diff --git a/ps2xIOP/src/emulator/imports/iop_libsd.h b/ps2xIOP/src/emulator/imports/iop_libsd.h
---- a/ps2xIOP/src/emulator/imports/iop_libsd.h
-+++ b/ps2xIOP/src/emulator/imports/iop_libsd.h
-@@ -25,6 +25,13 @@ namespace ps2x::iop::detail
-         [[nodiscard]] bool dispatchImport(uint16_t ordinal,
-                                           IopCpuState &cpu,
-                                           uint64_t currentCycle);
-+        uint32_t handleRemote(uint32_t cmd,
-+                              uint32_t arg0,
-+                              uint32_t arg1,
-+                              uint32_t arg2,
-+                              uint32_t arg3,
-+                              uint32_t arg4,
-+                              uint64_t currentCycle);
-         void serviceDue(uint64_t currentCycle, IopGuestExecutor &executor);
-         [[nodiscard]] uint64_t nextEventCycle(uint64_t fallback) const noexcept;
- 
-diff --git a/ps2xIOP/src/emulator/imports/iop_libsd.cpp b/ps2xIOP/src/emulator/imports/iop_libsd.cpp
---- a/ps2xIOP/src/emulator/imports/iop_libsd.cpp
-+++ b/ps2xIOP/src/emulator/imports/iop_libsd.cpp
-@@ -895,6 +895,84 @@ namespace ps2x::iop::detail
+diff --git i/ps2xIOP/src/emulator/imports/iop_libsd.cpp w/ps2xIOP/src/emulator/imports/iop_libsd.cpp
+index e7e4387..45e15fd 100644
+--- i/ps2xIOP/src/emulator/imports/iop_libsd.cpp
++++ w/ps2xIOP/src/emulator/imports/iop_libsd.cpp
+@@ -892,6 +892,84 @@ namespace ps2x::iop::detail
          }
      }
  
@@ -113,21 +98,29 @@ diff --git a/ps2xIOP/src/emulator/imports/iop_libsd.cpp b/ps2xIOP/src/emulator/i
 +
      uint64_t IopLibsd::nextEventCycle(uint64_t fallback) const noexcept
      {
-         return m_nextMixCycle != UINT64_MAX ? m_nextMixCycle : fallback;
-diff --git a/ps2xIOP/src/emulator/iop_emulator.h b/ps2xIOP/src/emulator/iop_emulator.h
---- a/ps2xIOP/src/emulator/iop_emulator.h
-+++ b/ps2xIOP/src/emulator/iop_emulator.h
-@@ -27,6 +27,7 @@ namespace ps2x::iop::detail
-         [[nodiscard]] bool stopModule(int32_t moduleId, int32_t *result);
-         void runEeCycles(uint64_t eeCycles) noexcept;
-         [[nodiscard]] RpcResult handleRpc(const RpcRequest &request);
-+        uint32_t sdRemote(uint32_t cmd, uint32_t arg0, uint32_t arg1, uint32_t arg2, uint32_t arg3, uint32_t arg4);
-         [[nodiscard]] bool hasRpcServer(uint32_t sid) const noexcept;
-         void onSifTransfer(const SifTransfer &transfer);
+         uint64_t next = fallback;
+diff --git i/ps2xIOP/src/emulator/imports/iop_libsd.h w/ps2xIOP/src/emulator/imports/iop_libsd.h
+index 47f1296..cdf9241 100644
+--- i/ps2xIOP/src/emulator/imports/iop_libsd.h
++++ w/ps2xIOP/src/emulator/imports/iop_libsd.h
+@@ -25,6 +25,13 @@ namespace ps2x::iop::detail
+         [[nodiscard]] bool dispatchImport(uint16_t ordinal,
+                                           IopCpuState &cpu,
+                                           uint64_t currentCycle);
++        uint32_t handleRemote(uint32_t cmd,
++                              uint32_t arg0,
++                              uint32_t arg1,
++                              uint32_t arg2,
++                              uint32_t arg3,
++                              uint32_t arg4,
++                              uint64_t currentCycle);
+         void serviceDue(uint64_t currentCycle, IopGuestExecutor &executor);
+         [[nodiscard]] uint64_t nextEventCycle(uint64_t fallback) const noexcept;
  
-diff --git a/ps2xIOP/src/emulator/iop_emulator.cpp b/ps2xIOP/src/emulator/iop_emulator.cpp
---- a/ps2xIOP/src/emulator/iop_emulator.cpp
-+++ b/ps2xIOP/src/emulator/iop_emulator.cpp
+diff --git i/ps2xIOP/src/emulator/iop_emulator.cpp w/ps2xIOP/src/emulator/iop_emulator.cpp
+index 21a465c..bf763ba 100644
+--- i/ps2xIOP/src/emulator/iop_emulator.cpp
++++ w/ps2xIOP/src/emulator/iop_emulator.cpp
 @@ -805,6 +805,16 @@ namespace ps2x::iop::detail
          return m_impl->rpc.handleRpc(request, *m_impl);
      }
@@ -145,9 +138,22 @@ diff --git a/ps2xIOP/src/emulator/iop_emulator.cpp b/ps2xIOP/src/emulator/iop_em
      bool IopEmulator::hasRpcServer(uint32_t sid) const noexcept
      {
          return m_impl->rpc.hasServer(sid);
-diff --git a/ps2xIOP/src/iop_subsystem.cpp b/ps2xIOP/src/iop_subsystem.cpp
---- a/ps2xIOP/src/iop_subsystem.cpp
-+++ b/ps2xIOP/src/iop_subsystem.cpp
+diff --git i/ps2xIOP/src/emulator/iop_emulator.h w/ps2xIOP/src/emulator/iop_emulator.h
+index 1a28807..3c78a80 100644
+--- i/ps2xIOP/src/emulator/iop_emulator.h
++++ w/ps2xIOP/src/emulator/iop_emulator.h
+@@ -27,6 +27,7 @@ namespace ps2x::iop::detail
+         [[nodiscard]] bool stopModule(int32_t moduleId, int32_t *result);
+         void runEeCycles(uint64_t eeCycles) noexcept;
+         [[nodiscard]] RpcResult handleRpc(const RpcRequest &request);
++        uint32_t sdRemote(uint32_t cmd, uint32_t arg0, uint32_t arg1, uint32_t arg2, uint32_t arg3, uint32_t arg4);
+         [[nodiscard]] bool hasRpcServer(uint32_t sid) const noexcept;
+         void onSifTransfer(const SifTransfer &transfer);
+ 
+diff --git i/ps2xIOP/src/iop_subsystem.cpp w/ps2xIOP/src/iop_subsystem.cpp
+index 4330dfa..64e10ca 100644
+--- i/ps2xIOP/src/iop_subsystem.cpp
++++ w/ps2xIOP/src/iop_subsystem.cpp
 @@ -201,6 +201,11 @@ namespace ps2x::iop
          m_impl->emulator.runEeCycles(eeCycles);
      }
@@ -160,59 +166,10 @@ diff --git a/ps2xIOP/src/iop_subsystem.cpp b/ps2xIOP/src/iop_subsystem.cpp
      RpcAbi IopSubsystem::selectRpcAbi(const RpcAbiRequest &request) const
      {
          for (const auto &service : m_impl->coreServices)
-diff --git a/ps2xRuntime/src/lib/ps2_iop_transport.h b/ps2xRuntime/src/lib/ps2_iop_transport.h
---- a/ps2xRuntime/src/lib/ps2_iop_transport.h
-+++ b/ps2xRuntime/src/lib/ps2_iop_transport.h
-@@ -51,4 +51,13 @@ public:
-             runtime->resetIop();
-         }
-     }
-+
-+    static uint32_t sdRemote(
-+        PS2Runtime *runtime,
-+        uint32_t cmd,
-+        uint32_t arg0,
-+        uint32_t arg1,
-+        uint32_t arg2,
-+        uint32_t arg3,
-+        uint32_t arg4);
- };
-diff --git a/ps2xRuntime/src/lib/ps2_runtime.cpp b/ps2xRuntime/src/lib/ps2_runtime.cpp
---- a/ps2xRuntime/src/lib/ps2_runtime.cpp
-+++ b/ps2xRuntime/src/lib/ps2_runtime.cpp
-@@ -3,6 +3,7 @@
- #include "ps2_host_backend.h"
- #include "ps2_iop_host.h"
- #include "ps2_runtime.h"
-+#include "ps2_iop_transport.h"
- #include "ps2_runtime_calls.h"
- #include "ps2_syscalls.h"
- #include "ps2_stubs.h"
-@@ -598,6 +599,21 @@ bool PS2Runtime::canBindIopRpc(uint32_t sid) const noexcept
-     return m_iopSubsystem->canBindRpc(sid);
- }
- 
-+uint32_t PS2IopTransport::sdRemote(
-+    PS2Runtime *runtime,
-+    uint32_t cmd,
-+    uint32_t arg0,
-+    uint32_t arg1,
-+    uint32_t arg2,
-+    uint32_t arg3,
-+    uint32_t arg4)
-+{
-+    if (!runtime || !runtime->m_iopSubsystem)
-+        return 0u;
-+    auto scope = runtime->m_iopHost->enterCall(nullptr, runtime->m_memory.getRDRAM());
-+    return runtime->m_iopSubsystem->sdRemote(cmd, arg0, arg1, arg2, arg3, arg4);
-+}
-+
- ps2x::iop::RpcResult PS2Runtime::handleIopRpc(uint8_t *rdram, R5900Context *ctx, ps2x::iop::RpcRequest request)
- {
-     auto scope = m_iopHost->enterCall(ctx, rdram);
-diff --git a/ps2xRuntime/src/lib/Kernel/Stubs/Audio.cpp b/ps2xRuntime/src/lib/Kernel/Stubs/Audio.cpp
---- a/ps2xRuntime/src/lib/Kernel/Stubs/Audio.cpp
-+++ b/ps2xRuntime/src/lib/Kernel/Stubs/Audio.cpp
+diff --git i/ps2xRuntime/src/lib/Kernel/Stubs/Audio.cpp w/ps2xRuntime/src/lib/Kernel/Stubs/Audio.cpp
+index e1be7d2..5859501 100644
+--- i/ps2xRuntime/src/lib/Kernel/Stubs/Audio.cpp
++++ w/ps2xRuntime/src/lib/Kernel/Stubs/Audio.cpp
 @@ -1,5 +1,6 @@
  #include "Common.h"
  #include "Audio.h"
@@ -234,3 +191,55 @@ diff --git a/ps2xRuntime/src/lib/Kernel/Stubs/Audio.cpp b/ps2xRuntime/src/lib/Ke
          std::lock_guard<std::mutex> lock(g_audio_stub_mutex);
          g_audio_stub_state.initialized = true;
          const uint32_t core = cmdArg0 & (kLibSdCoreCount - 1u);
+diff --git i/ps2xRuntime/src/lib/ps2_iop_transport.h w/ps2xRuntime/src/lib/ps2_iop_transport.h
+index 6bd1835..ef04f69 100644
+--- i/ps2xRuntime/src/lib/ps2_iop_transport.h
++++ w/ps2xRuntime/src/lib/ps2_iop_transport.h
+@@ -51,4 +51,13 @@ public:
+             runtime->resetIop();
+         }
+     }
++
++    static uint32_t sdRemote(
++        PS2Runtime *runtime,
++        uint32_t cmd,
++        uint32_t arg0,
++        uint32_t arg1,
++        uint32_t arg2,
++        uint32_t arg3,
++        uint32_t arg4);
+ };
+diff --git i/ps2xRuntime/src/lib/ps2_runtime.cpp w/ps2xRuntime/src/lib/ps2_runtime.cpp
+index 5c87e1d..901b95d 100644
+--- i/ps2xRuntime/src/lib/ps2_runtime.cpp
++++ w/ps2xRuntime/src/lib/ps2_runtime.cpp
+@@ -2,6 +2,7 @@
+ #include "runtime/ps2_dbgstat.h"
+ #include "runtime/gs/ps2_gs_memory.h"
+ #include <cstdio>
++#include "ps2_iop_transport.h"
+ #include "ps2_runtime.h"
+ #include "ps2_log.h"
+ #include "ps2_stubs.h"
+@@ -599,6 +600,21 @@ bool PS2Runtime::canBindIopRpc(uint32_t sid) const noexcept
+     return m_iopSubsystem->canBindRpc(sid);
+ }
+ 
++uint32_t PS2IopTransport::sdRemote(
++    PS2Runtime *runtime,
++    uint32_t cmd,
++    uint32_t arg0,
++    uint32_t arg1,
++    uint32_t arg2,
++    uint32_t arg3,
++    uint32_t arg4)
++{
++    if (!runtime || !runtime->m_iopSubsystem)
++        return 0u;
++    auto scope = runtime->m_iopHost->enterCall(nullptr, runtime->m_memory.getRDRAM());
++    return runtime->m_iopSubsystem->sdRemote(cmd, arg0, arg1, arg2, arg3, arg4);
++}
++
+ ps2x::iop::RpcResult PS2Runtime::handleIopRpc(uint8_t *rdram, R5900Context *ctx, ps2x::iop::RpcRequest request)
+ {
+     ps2perf::Scope perfScope(ps2perf::IOP);
