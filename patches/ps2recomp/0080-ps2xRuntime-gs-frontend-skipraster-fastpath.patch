@@ -1,15 +1,8 @@
-From: Edo Tensei <edo-tensei@local>
-Subject: [PATCH] ps2xRuntime: gate gsfe battle profiling on EDO_DIAG_GS and add skipRaster fast-path
-
-Restringe a medicao de steady_clock em GS::processGIFPacket e
-GS::processNativePackedGIFPacket a EDO_DIAG_GS=1, e adiciona um caminho rapido
-quando o sink GPU dispensa rasterizacao CPU (skipCpuRaster()), pulando tags
-PACKED sem A+D via SWAR e evitando gravacao de historico de debug e atomics por
-GIFtag.
-
---- a/ps2xRuntime/src/lib/gs/gs_frontend.cpp
-+++ b/ps2xRuntime/src/lib/gs/gs_frontend.cpp
-@@ -41,6 +41,23 @@ namespace
+diff --git i/ps2xRuntime/src/lib/gs/gs_frontend.cpp w/ps2xRuntime/src/lib/gs/gs_frontend.cpp
+index d084ab9..85b21cc 100644
+--- i/ps2xRuntime/src/lib/gs/gs_frontend.cpp
++++ w/ps2xRuntime/src/lib/gs/gs_frontend.cpp
+@@ -39,6 +39,14 @@ namespace
          return v;
      }
  
@@ -21,30 +14,12 @@ GIFtag.
 +               addr == 0x4Cu || addr == 0x4Du;
 +    }
 +
-+    static inline bool gsDiagEnvEnabled() noexcept
-+    {
-+        static const bool enabled = [] {
-+            const char *v = std::getenv("EDO_DIAG_GS");
-+            return v && *v && *v != '0';
-+        }();
-+        return enabled;
-+    }
-+
      struct PackedGifPacketTag
      {
          uint64_t lo = 0u;
-@@ -700,7 +717,7 @@ void GS::processGIFPacket(const uint8_t *data, uint32_t sizeBytes)
-     if (!data || sizeBytes < 16 || !m_backend)
-         return;
- 
--    const bool diagBattle = g_edoDiagBattleActive.load(std::memory_order_relaxed);
-+    const bool diagBattle = gsDiagEnvEnabled() && g_edoDiagBattleActive.load(std::memory_order_relaxed);
-     const auto tGsStart = diagBattle ? std::chrono::steady_clock::now() : std::chrono::steady_clock::time_point{};
-     gscapture::Event capture(1, data, sizeBytes);
+@@ -702,6 +710,80 @@ void GS::processGIFPacket(const uint8_t *data, uint32_t sizeBytes)
      if (m_gifSink)
-@@ -727,6 +744,80 @@ void GS::processGIFPacket(const uint8_t *data, uint32_t sizeBytes)
-         }
-     } gsCpuTimer{diagBattle, tGsStart, tAfterSink};
+         m_gifSink->onGifPacket(data, sizeBytes);
      const bool skipRaster = (m_gifSink && m_gifSink->skipCpuRaster());
 +    if (skipRaster)
 +    {
@@ -123,18 +98,9 @@ GIFtag.
      if (tryProcessNativeImageUploadPacket(data, sizeBytes))
          return;
  
-@@ -855,7 +946,7 @@ bool GS::processNativePackedGIFPacket(const uint8_t *data, uint32_t sizeBytes)
-     if (!validatePackedGifPacket(data, sizeBytes))
-         return false;
- 
--    const bool diagBattle = g_edoDiagBattleActive.load(std::memory_order_relaxed);
-+    const bool diagBattle = gsDiagEnvEnabled() && g_edoDiagBattleActive.load(std::memory_order_relaxed);
-     const auto tGsStart = diagBattle ? std::chrono::steady_clock::now() : std::chrono::steady_clock::time_point{};
-     gscapture::Event capture(1, data, sizeBytes);
+@@ -834,6 +916,30 @@ bool GS::processNativePackedGIFPacket(const uint8_t *data, uint32_t sizeBytes)
      if (m_gifSink)
-@@ -882,6 +973,30 @@ bool GS::processNativePackedGIFPacket(const uint8_t *data, uint32_t sizeBytes)
-         }
-     } gsCpuTimer{diagBattle, tGsStart, tAfterSink};
+         m_gifSink->onGifPacket(data, sizeBytes);
      const bool skipRaster = (m_gifSink && m_gifSink->skipCpuRaster());
 +    if (skipRaster)
 +    {

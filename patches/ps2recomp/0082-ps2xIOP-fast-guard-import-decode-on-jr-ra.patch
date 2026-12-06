@@ -1,16 +1,15 @@
-From: Edo Tensei <edo-tensei@local>
-Subject: [PATCH] ps2xIOP: guard import stub decode on jr $ra directly in step()
-
-Le a instrucao em cpu.pc diretamente da RAM do IOP em IopEmulator::Impl::step()
-e so invoca IopImportRegistry::decode() quando a instrucao e jr $ra (0x03E00008),
-eliminando ~98% das chamadas entre TUs no loop quente do IOP.
-
---- a/ps2xIOP/src/emulator/iop_emulator.cpp
-+++ b/ps2xIOP/src/emulator/iop_emulator.cpp
-@@ -16,6 +16,7 @@
+diff --git i/ps2xIOP/src/emulator/iop_emulator.cpp w/ps2xIOP/src/emulator/iop_emulator.cpp
+index 4f2b565..220c95d 100644
+--- i/ps2xIOP/src/emulator/iop_emulator.cpp
++++ w/ps2xIOP/src/emulator/iop_emulator.cpp
+@@ -20,6 +20,7 @@
+ 
  #include <algorithm>
+ #include <cctype>
 +#include <cstring>
- #include <array>
+ #include <map>
+ #include <optional>
+ #include <set>
 @@ -388,7 +389,8 @@ namespace ps2x::iop::detail
                  cpu.stopped = true;
                  return false;
@@ -21,7 +20,7 @@ eliminando ~98% das chamadas entre TUs no loop quente do IOP.
              {
                  std::ostringstream out;
                  out << "[IOP] execution outside RAM pc=0x" << std::hex << cpu.pc;
-@@ -399,16 +400,22 @@ namespace ps2x::iop::detail
+@@ -399,16 +401,22 @@ namespace ps2x::iop::detail
              if (checkInterrupt(cpu))
                  return true;
  
