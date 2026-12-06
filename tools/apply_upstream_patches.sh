@@ -16,12 +16,14 @@ for p in "$ROOT"/patches/ps2recomp/*.patch; do
     echo "já aplicado (commit): $(basename "$p")"
     continue
   fi
-  # Patches posteriores podem alterar somente o contexto de um patch anterior.
-  # Na verificação reversa, compare as linhas alteradas sem exigir esse contexto.
-  if git -C "$UP" apply --reverse --check -C0 "$p" 2>/dev/null; then
+  if git -C "$UP" apply --reverse --check "$p" 2>/dev/null; then
     echo "já aplicado: $(basename "$p")"
-  else
+  elif git -C "$UP" apply --check "$p" 2>/dev/null; then
     git -C "$UP" apply "$p"
     echo "aplicado:    $(basename "$p")"
+  elif git -C "$UP" apply --reverse --check -C0 "$p" 2>/dev/null; then
+    echo "já aplicado (contexto alterado): $(basename "$p")"
+  else
+    git -C "$UP" apply --check "$p"
   fi
 done
