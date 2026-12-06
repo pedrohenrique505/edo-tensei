@@ -4,9 +4,9 @@ index 52e3de1..12c2a90 100644
 +++ w/ps2xRuntime/src/lib/Kernel/EeScheduler.cpp
 @@ -13,6 +13,7 @@
  #include <stdexcept>
- 
+
  extern std::atomic<uint64_t> g_ps2PadVsyncTick;
 +std::atomic<bool> g_edoDiagBattleActive{false};
- 
+
  namespace
  {

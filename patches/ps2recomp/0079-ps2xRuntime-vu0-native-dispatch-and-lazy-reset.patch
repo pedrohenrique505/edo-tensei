@@ -5,7 +5,7 @@ index 901b95d..118f6d9 100644
 @@ -1499,7 +1499,6 @@ void PS2Runtime::executeVU0Microprogram(uint8_t *rdram, R5900Context *ctx, uint3
          return;
      }
- 
+
 -    m_vu0.reset();
      copyVu0ContextToState(ctx, m_vu0.state());
      m_vu0.execute(vu0Code, PS2_VU0_CODE_SIZE,
@@ -15,7 +15,7 @@ index 978d7ac..6a0f0eb 100644
 --- i/ps2xRuntime/src/lib/vu/ps2_vu1_core.cpp
 +++ w/ps2xRuntime/src/lib/vu/ps2_vu1_core.cpp
 @@ -30,12 +30,38 @@ using Ps2Vu1NativeFn = bool (*)(uint64_t codeHash, VU1State &st, uint8_t *vuData
- 
+
  namespace
  {
 -    Ps2Vu1NativeFn g_vu1NativeExecutor = nullptr;
@@ -39,7 +39,7 @@ index 978d7ac..6a0f0eb 100644
 +        return false;
 +    }
  }
- 
+
  void ps2_vu1_register_native_executor(Ps2Vu1NativeFn fn)
  {
 -    g_vu1NativeExecutor = fn;
@@ -53,7 +53,7 @@ index 978d7ac..6a0f0eb 100644
 +    if (g_vu1NativeExecutorCount < kMaxVuNativeExecutors)
 +        g_vu1NativeExecutors[g_vu1NativeExecutorCount++] = fn;
  }
- 
+
  namespace
 @@ -57,6 +83,7 @@ namespace
          bool programReadsStatusFlags = true;
@@ -94,7 +94,7 @@ index 978d7ac..6a0f0eb 100644
 @@ -2214,12 +2253,12 @@ void VU1Interpreter::run(uint8_t *vuCode, uint32_t codeSize,
      if (hasAnyPending())
          commitReadyPipelines();
- 
+
 -    if (g_vu1NativeExecutor && m_unit == Unit::VU1 && !captured &&
 +    if (hasVuNativeExecutor() && (m_unit == Unit::VU1 || m_unit == Unit::VU0) && !captured &&
          !m_xgkick.active && !hasAnyPending() && fastCodeCache &&
@@ -109,7 +109,7 @@ index 978d7ac..6a0f0eb 100644
 @@ -2229,6 +2268,8 @@ void VU1Interpreter::run(uint8_t *vuCode, uint32_t codeSize,
          }
      }
- 
+
 +    masks.schedulerDirty = true;
 +
      const DecodedInstructionPair *activePairs =

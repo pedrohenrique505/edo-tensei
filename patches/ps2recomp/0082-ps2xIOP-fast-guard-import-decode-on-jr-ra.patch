@@ -3,7 +3,7 @@ index 4f2b565..220c95d 100644
 --- i/ps2xIOP/src/emulator/iop_emulator.cpp
 +++ w/ps2xIOP/src/emulator/iop_emulator.cpp
 @@ -20,6 +20,7 @@
- 
+
  #include <algorithm>
  #include <cctype>
 +#include <cstring>
@@ -23,7 +23,7 @@ index 4f2b565..220c95d 100644
 @@ -399,16 +401,22 @@ namespace ps2x::iop::detail
              if (checkInterrupt(cpu))
                  return true;
- 
+
 -            if (const auto import = imports.decode(cpu.pc))
 +            uint32_t insnAtPc = 0u;
 +            if (physPc + 4u <= kRamSize)
@@ -50,5 +50,5 @@ index 4f2b565..220c95d 100644
 +                    return !cpu.stopped;
 +                }
              }
- 
+
              const bool running = cpuCore.executeInstruction(cpu);
