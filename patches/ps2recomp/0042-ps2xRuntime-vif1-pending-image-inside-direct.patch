@@ -1,6 +1,7 @@
-diff --git a/ps2xRuntime/src/lib/ps2_vif1_interpreter.cpp b/ps2xRuntime/src/lib/ps2_vif1_interpreter.cpp
---- a/ps2xRuntime/src/lib/ps2_vif1_interpreter.cpp
-+++ b/ps2xRuntime/src/lib/ps2_vif1_interpreter.cpp
+diff --git i/ps2xRuntime/src/lib/ps2_vif1_interpreter.cpp w/ps2xRuntime/src/lib/ps2_vif1_interpreter.cpp
+index b3c0fd5..1d595c6 100644
+--- i/ps2xRuntime/src/lib/ps2_vif1_interpreter.cpp
++++ w/ps2xRuntime/src/lib/ps2_vif1_interpreter.cpp
 @@ -351,33 +351,6 @@ void PS2Memory::processVIF1Data(const uint8_t *data, uint32_t sizeBytes)
  
      while (pos + 4 <= sizeBytes)
@@ -35,7 +36,7 @@ diff --git a/ps2xRuntime/src/lib/ps2_vif1_interpreter.cpp b/ps2xRuntime/src/lib/
          uint32_t cmd;
          memcpy(&cmd, data + pos, 4);
          pos += 4;
-@@ -586,14 +559,41 @@ void PS2Memory::processVIF1Data(const uint8_t *data, uint32_t sizeBytes)
+@@ -586,13 +559,40 @@ void PS2Memory::processVIF1Data(const uint8_t *data, uint32_t sizeBytes)
              if (qwCount > 0)
              {
                  const bool directHl = (opcode == VIF_DIRECTHL);
