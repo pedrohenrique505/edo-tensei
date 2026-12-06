@@ -12,7 +12,7 @@ logged `(library, ordinal)` pairs in `IopEmulator::Impl` and clear the set on
 diff --git a/ps2xIOP/src/emulator/iop_emulator.cpp b/ps2xIOP/src/emulator/iop_emulator.cpp
 --- a/ps2xIOP/src/emulator/iop_emulator.cpp
 +++ b/ps2xIOP/src/emulator/iop_emulator.cpp
-@@ -20,6 +20,7 @@
+@@ -20,7 +20,8 @@
  #include <algorithm>
  #include <cctype>
  #include <map>

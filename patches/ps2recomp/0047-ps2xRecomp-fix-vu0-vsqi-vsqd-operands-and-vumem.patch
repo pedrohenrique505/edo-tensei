@@ -12,7 +12,7 @@ Previously `VSQI $vf0, ($vi1++)` wrote `$vf1` to RDRAM and incremented `$vi0`.
 diff --git a/ps2xRecomp/src/lib/vu_translation_helpers.cpp b/ps2xRecomp/src/lib/vu_translation_helpers.cpp
 --- a/ps2xRecomp/src/lib/vu_translation_helpers.cpp
 +++ b/ps2xRecomp/src/lib/vu_translation_helpers.cpp
-@@ -765,59 +765,63 @@ namespace ps2recomp
+@@ -765,63 +765,68 @@ namespace ps2recomp
      std::string CodeGenerator::translateVU_VLQI(const Instruction &inst)
      {
          uint8_t vis = inst.rd;
