@@ -38,9 +38,9 @@
 
 #ifdef EDO_HAS_CTORS
 extern void edoRegisterCtorFunctions(PS2Runtime &runtime);
-// Definido em ps2_vu1_core.cpp: restringe perfis (PS2X_PERF + EDO_DIAG_GS) ao overlay BTL.
-extern std::atomic<bool> g_edoDiagBattleActive;
 #endif
+
+extern std::atomic<bool> g_edoDiagBattleActive;
 
 struct EdoOverlayEntry
 {
