@@ -1,24 +1,8 @@
 diff --git i/ps2xIOP/src/emulator/imports/iop_cdvd.cpp w/ps2xIOP/src/emulator/imports/iop_cdvd.cpp
-index ad58fb4..11c4f7d 100644
+index 580df98..11c4f7d 100644
 --- i/ps2xIOP/src/emulator/imports/iop_cdvd.cpp
 +++ w/ps2xIOP/src/emulator/imports/iop_cdvd.cpp
-@@ -280,6 +280,15 @@ namespace ps2x::iop::detail
-                 cpu.gpr[2] = kCdvdReadyComplete;
-                 return true;
- 
-+            case 14: // sceCdTrayReq(param, u32 *traychk)
-+                // SCECdTrayCheck (2) reports whether the medium changed since the
-+                // last check; the emulated disc never changes. Open/close succeed.
-+                if (a0 == 2u && a1 != 0u)
-+                    memory.write32(a1, 0u);
-+                lastError = kCdvdErrorNone;
-+                cpu.gpr[2] = 1u;
-+                return true;
-+
-             case 28: // sceCdStatus
-                 cpu.gpr[2] = kCdvdStatusPause;
-                 return true;
-@@ -594,23 +603,145 @@ namespace ps2x::iop::detail
+@@ -603,23 +603,145 @@ namespace ps2x::iop::detail
              return &nodes[current];
          }
  
@@ -171,7 +155,7 @@ index ad58fb4..11c4f7d 100644
              return memory.writeRam(resultAddress, result.data(), result.size());
          }
  
-@@ -659,7 +790,8 @@ namespace ps2x::iop::detail
+@@ -668,7 +790,8 @@ namespace ps2x::iop::detail
                  return true;
              }
              const uint64_t byteCount64 = static_cast<uint64_t>(sectors) * kSectorSize;
