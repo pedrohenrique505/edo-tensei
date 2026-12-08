@@ -429,6 +429,17 @@ public:
                             regs[addr - 0x50] = load64(off);
                         else if (addr == 0x53 && !checkTrxDir(load64(off), off))
                             return;
+                        else if (addr == 0x4C && g_preservePresentAlpha.load(std::memory_order_relaxed) &&
+                                 m_lastHdClearLatch != m_stats.latches)
+                        {
+                            m_lastHdClearLatch = m_stats.latches;
+                            routed = true;
+                            const size_t afterReg = off + 16;
+                            if (afterReg > segStart)
+                                m_gpu.gif_transfer(1, data + segStart, afterReg - segStart);
+                            segStart = afterReg;
+                            clearBackbufferTransparent(load64(off));
+                        }
                         else if (addr == 0x22 && m_diagEnabled)
                             noteScanmsk(load64(off), data, sizeBytes, off, tagLo, tagHi);
                     }
@@ -450,6 +461,17 @@ public:
                                     regs[addr - 0x50] = load64(off);
                                 else if (addr == 0x53 && !checkTrxDir(load64(off), off))
                                     return;
+                                else if (addr == 0x4C && g_preservePresentAlpha.load(std::memory_order_relaxed) &&
+                                         m_lastHdClearLatch != m_stats.latches)
+                                {
+                                    m_lastHdClearLatch = m_stats.latches;
+                                    routed = true;
+                                    const size_t afterReg = off + 16;
+                                    if (afterReg > segStart)
+                                        m_gpu.gif_transfer(1, data + segStart, afterReg - segStart);
+                                    segStart = afterReg;
+                                    clearBackbufferTransparent(load64(off));
+                                }
                                 else if (addr == 0x22 && m_diagEnabled)
                                     noteScanmsk(load64(off), data, sizeBytes, off, tagLo, tagHi);
                             }
@@ -742,6 +764,28 @@ public:
             appendRaw(&rgba, 4);
         }
         m_qCv.notify_one();
+    }
+
+    void clearBackbufferTransparent(uint64_t frameReg)
+    {
+        GSContext c{};
+        c.frame.fbp = frameReg & 511u;
+        c.frame.fbw = (frameReg >> 16) & 63u;
+        c.frame.psm = (frameReg >> 24) & 63u;
+        c.frame.fbmsk = 0u;
+        if (c.frame.fbw == 0u)
+            return;
+        c.scissor.x0 = 0;
+        c.scissor.x1 = static_cast<int32_t>(c.frame.fbw * 64u) - 1;
+        c.scissor.y0 = 0;
+        c.scissor.y1 = 511;
+        c.fba = 0u;
+        m_gpu.flush();
+        auto *mapped = static_cast<uint8_t *>(m_gpu.map_vram_write(0, kVram));
+        GSCpuBackend clear;
+        clear.Initialize(mapped, kVram);
+        clear.ClearFramebuffer(c, 0x00000000u);
+        m_gpu.end_vram_write(0, kVram);
     }
 
     void onClearImpl(uint32_t contextIndex, uint32_t rgba)
@@ -1399,6 +1443,7 @@ private:
     std::atomic<uint64_t> m_profCopyNs{0};
     uint64_t m_lastDiagSmode2 = ~0ull, m_lastDiagPmode = ~0ull;
     uint64_t m_diagScanmskWrites = 0, m_diagLastScanmsk = 0;
+    uint64_t m_lastHdClearLatch = ~0ull;
     bool m_asyncEnabled = true;
     std::mutex m_qMutex;
     std::condition_variable m_qCv;

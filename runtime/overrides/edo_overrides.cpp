@@ -159,6 +159,20 @@ namespace
         return state;
     }
 
+    bool isTitleScreenActive(const uint8_t *rdram)
+    {
+        if (!rdram)
+        {
+            return false;
+        }
+        uint32_t titleObj = 0u;
+        if (const uint8_t *p = getConstMemPtr(rdram, 0x617CC4u))
+        {
+            std::memcpy(&titleObj, p, sizeof(titleObj));
+        }
+        return titleObj != 0u;
+    }
+
     bool isLanguageScreenActive(const uint8_t *rdram)
     {
         if (!rdram)
@@ -213,7 +227,7 @@ namespace
             return edo_hd::ScreenId::None;
         }
         const int32_t gs = readGameState(rdram);
-        if (gs == 3)
+        if (gs == 3 && isTitleScreenActive(rdram))
         {
             return edo_hd::ScreenId::Title;
         }
