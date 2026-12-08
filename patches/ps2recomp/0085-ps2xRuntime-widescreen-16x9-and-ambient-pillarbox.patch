@@ -1,7 +1,7 @@
 diff --git a/ps2xRuntime/src/lib/ps2_runtime.cpp b/ps2xRuntime/src/lib/ps2_runtime.cpp
 --- a/ps2xRuntime/src/lib/ps2_runtime.cpp
 +++ b/ps2xRuntime/src/lib/ps2_runtime.cpp
-@@ -51,9 +51,120 @@
+@@ -51,9 +51,89 @@
  static constexpr int HOST_WINDOW_WIDTH = 960;
  static constexpr int HOST_WINDOW_HEIGHT = 544;
  #else
@@ -25,11 +25,10 @@ diff --git a/ps2xRuntime/src/lib/ps2_runtime.cpp b/ps2xRuntime/src/lib/ps2_runti
 +    {
 +        Auto = 0,
 +        Full16x9 = 1,
-+        PillarboxAmbient4x3 = 2,
-+        PillarboxBlack4x3 = 3,
++        PillarboxBlack4x3 = 2,
 +    };
 +
-+    std::atomic<int> g_ps2PresentationMode{static_cast<int>(EdoPresentationMode::PillarboxAmbient4x3)};
++    std::atomic<int> g_ps2PresentationMode{static_cast<int>(EdoPresentationMode::Full16x9)};
 +
 +    EdoAspectSetting resolveAspectSetting()
 +    {
@@ -80,36 +79,6 @@ diff --git a/ps2xRuntime/src/lib/ps2_runtime.cpp b/ps2xRuntime/src/lib/ps2_runti
 +            dstW,
 +            dstH};
 +    }
-+
-+    constexpr const char *kAmbientSidebarFragShader = R"GLSL(
-+#version 330
-+in vec2 fragTexCoord;
-+in vec4 fragColor;
-+uniform sampler2D texture0;
-+uniform vec4 colDiffuse;
-+uniform vec2 uTexelSize;
-+out vec4 finalColor;
-+void main()
-+{
-+    vec2 t = uTexelSize;
-+    vec4 sum = texture(texture0, fragTexCoord) * 0.16;
-+    sum += texture(texture0, clamp(fragTexCoord + vec2(-3.0, -2.0) * t, 0.002, 0.998)) * 0.07;
-+    sum += texture(texture0, clamp(fragTexCoord + vec2( 3.0, -2.0) * t, 0.002, 0.998)) * 0.07;
-+    sum += texture(texture0, clamp(fragTexCoord + vec2(-3.0,  2.0) * t, 0.002, 0.998)) * 0.07;
-+    sum += texture(texture0, clamp(fragTexCoord + vec2( 3.0,  2.0) * t, 0.002, 0.998)) * 0.07;
-+    sum += texture(texture0, clamp(fragTexCoord + vec2(-6.0,  0.0) * t, 0.002, 0.998)) * 0.09;
-+    sum += texture(texture0, clamp(fragTexCoord + vec2( 6.0,  0.0) * t, 0.002, 0.998)) * 0.09;
-+    sum += texture(texture0, clamp(fragTexCoord + vec2( 0.0, -5.0) * t, 0.002, 0.998)) * 0.09;
-+    sum += texture(texture0, clamp(fragTexCoord + vec2( 0.0,  5.0) * t, 0.002, 0.998)) * 0.09;
-+    sum += texture(texture0, clamp(fragTexCoord + vec2(-9.0, -5.0) * t, 0.002, 0.998)) * 0.05;
-+    sum += texture(texture0, clamp(fragTexCoord + vec2( 9.0, -5.0) * t, 0.002, 0.998)) * 0.05;
-+    sum += texture(texture0, clamp(fragTexCoord + vec2(-9.0,  5.0) * t, 0.002, 0.998)) * 0.05;
-+    sum += texture(texture0, clamp(fragTexCoord + vec2( 9.0,  5.0) * t, 0.002, 0.998)) * 0.05;
-+    float luma = dot(sum.rgb, vec3(0.299, 0.587, 0.114));
-+    vec3 muted = mix(vec3(luma), sum.rgb, 0.72) * 0.34;
-+    finalColor = vec4(muted, 1.0) * fragColor * colDiffuse;
-+}
-+)GLSL";
 +}
 +
 +extern "C" void ps2_runtime_set_presentation_mode(int mode)
@@ -124,20 +93,16 @@ diff --git a/ps2xRuntime/src/lib/ps2_runtime.cpp b/ps2xRuntime/src/lib/ps2_runti
  struct ElfHeader
  {
      uint32_t magic;
-@@ -2427,6 +2538,12 @@
+@@ -2427,6 +2507,8 @@
      Image blank = GenImageColor(FB_WIDTH, FB_HEIGHT, BLANK);
      Texture2D frameTex = LoadTextureFromImage(blank);
      UnloadImage(blank);
 +    SetTextureFilter(frameTex, TEXTURE_FILTER_BILINEAR);
 +    SetTextureWrap(frameTex, TEXTURE_WRAP_CLAMP);
-+
-+    Shader ambientBlurShader = LoadShaderFromMemory(nullptr, kAmbientSidebarFragShader);
-+    const bool ambientBlurReady = (ambientBlurShader.id != 0);
-+    const int ambientTexelLoc = ambientBlurReady ? GetShaderLocation(ambientBlurShader, "uTexelSize") : -1;
  
      std::atomic<bool> gameThreadFinished{false};
  
-@@ -2550,16 +2667,73 @@
+@@ -2550,16 +2632,36 @@
          const float srcHeight = static_cast<float>(std::max<uint32_t>(1u, presentHeight));
          const float screenWidth = static_cast<float>(GetScreenWidth());
          const float screenHeight = static_cast<float>(GetScreenHeight());
@@ -175,43 +140,6 @@ diff --git a/ps2xRuntime/src/lib/ps2_runtime.cpp b/ps2xRuntime/src/lib/ps2_runti
 +            const Rectangle dstRect = fitAspectRect(0.0f, 0.0f, screenWidth, screenHeight, kAspect4x3);
 +            DrawTexturePro(frameTex, srcRect, dstRect, Vector2{0.0f, 0.0f}, 0.0f, WHITE);
 +        }
-+        else if (presMode == EdoPresentationMode::PillarboxAmbient4x3)
-+        {
-+            const Rectangle outer16x9 = fitAspectRect(0.0f, 0.0f, screenWidth, screenHeight, kAspect16x9);
-+            const Rectangle inner4x3 = fitAspectRect(outer16x9.x, outer16x9.y, outer16x9.width, outer16x9.height, kAspect4x3);
-+
-+            // Ambient blurred/darkened frame filling the 16:9 sidebars behind the 4:3 menu.
-+            if (inner4x3.x > outer16x9.x + 1.0f)
-+            {
-+                if (ambientBlurReady)
-+                {
-+                    if (ambientTexelLoc >= 0)
-+                    {
-+                        const float texel[2] = {1.0f / static_cast<float>(std::max(1, frameTex.width)),
-+                                                1.0f / static_cast<float>(std::max(1, frameTex.height))};
-+                        SetShaderValue(ambientBlurShader, ambientTexelLoc, texel, SHADER_UNIFORM_VEC2);
-+                    }
-+                    BeginShaderMode(ambientBlurShader);
-+                    DrawTexturePro(frameTex, srcRect, outer16x9, Vector2{0.0f, 0.0f}, 0.0f, WHITE);
-+                    EndShaderMode();
-+                }
-+                else
-+                {
-+                    DrawTexturePro(frameTex, srcRect, outer16x9, Vector2{0.0f, 0.0f}, 0.0f, Color{64, 64, 72, 255});
-+                }
-+
-+                // Subtle edge shadow separating the crisp 4:3 menu from the ambient sidebars.
-+                constexpr float kShadowW = 10.0f;
-+                DrawRectangleGradientH(static_cast<int>(inner4x3.x - kShadowW), static_cast<int>(inner4x3.y),
-+                                       static_cast<int>(kShadowW), static_cast<int>(inner4x3.height),
-+                                       Color{0, 0, 0, 0}, Color{0, 0, 0, 160});
-+                DrawRectangleGradientH(static_cast<int>(inner4x3.x + inner4x3.width), static_cast<int>(inner4x3.y),
-+                                       static_cast<int>(kShadowW), static_cast<int>(inner4x3.height),
-+                                       Color{0, 0, 0, 160}, Color{0, 0, 0, 0});
-+            }
-+
-+            DrawTexturePro(frameTex, srcRect, inner4x3, Vector2{0.0f, 0.0f}, 0.0f, WHITE);
-+        }
 +        else
 +        {
 +            const Rectangle dstRect = fitAspectRect(0.0f, 0.0f, screenWidth, screenHeight, kAspect16x9);
@@ -220,14 +148,3 @@ diff --git a/ps2xRuntime/src/lib/ps2_runtime.cpp b/ps2xRuntime/src/lib/ps2_runti
          if (m_debugUiInitialized && m_debugUiDrawCallback)
          {
              m_debugUiDrawCallback(*this, m_debugUiUserData);
-@@ -2585,6 +2759,10 @@
-         m_debugUiShutdownCallback(*this, m_debugUiUserData);
-         m_debugUiInitialized = false;
-     }
-+    if (ambientBlurReady)
-+    {
-+        UnloadShader(ambientBlurShader);
-+    }
-     UnloadTexture(frameTex);
-     CloseWindow();
- 
