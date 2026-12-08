@@ -5,6 +5,7 @@
 
 #include "game_overrides.h"
 #include "battle_debugger.h"
+#include "edo_hd_assets.h"
 #ifdef EDO_HAS_PARALLEL_GS
 #include "edo_parallel_gs.h"
 #endif
@@ -44,6 +45,8 @@ extern void edoRegisterCtorFunctions(PS2Runtime &runtime);
 extern std::atomic<bool> g_edoDiagBattleActive;
 extern "C" void ps2_runtime_set_presentation_mode(int mode);
 extern "C" int ps2_runtime_get_aspect_setting();
+extern "C" void ps2_runtime_set_hd_override(const char *path, int mode,
+                                            uint8_t fadeR, uint8_t fadeG, uint8_t fadeB, uint8_t fadeA);
 
 struct EdoOverlayEntry
 {
@@ -155,6 +158,20 @@ namespace
         return state;
     }
 
+    bool isLanguageScreenActive(const uint8_t *rdram)
+    {
+        if (!rdram)
+        {
+            return false;
+        }
+        uint32_t langObj = 0u;
+        if (const uint8_t *p = getConstMemPtr(rdram, 0x617EF0u - 0x210u))
+        {
+            std::memcpy(&langObj, p, sizeof(langObj));
+        }
+        return langObj != 0u;
+    }
+
     bool isGameplayScene(const uint8_t *rdram)
     {
         if (!isWidescreenActive(rdram) || isMainMenuActive(rdram))
@@ -166,10 +183,91 @@ namespace
         return ovl == 1u || ovl == 2u;
     }
 
+    struct HdFrameState
+    {
+        edo_hd::ScreenId activeScreen = edo_hd::ScreenId::None;
+        const edo_hd::AssetOverride *screenOverride = nullptr;
+        const edo_hd::AssetOverride *hashOverride = nullptr;
+        int splashStep = -1;
+        bool hasFade = false;
+        uint8_t fadeR = 0;
+        uint8_t fadeG = 0;
+        uint8_t fadeB = 0;
+        uint8_t fadeA = 0;
+    };
+    HdFrameState g_hdFrame{};
+
+    edo_hd::ScreenId detectHdScreenId(const uint8_t *rdram)
+    {
+        if (!rdram || !isWidescreenActive(rdram) || isGameplayScene(rdram) || isMainMenuActive(rdram))
+        {
+            return edo_hd::ScreenId::None;
+        }
+        const int32_t gs = readGameState(rdram);
+        if (gs == 3)
+        {
+            return edo_hd::ScreenId::Title;
+        }
+        if (isLanguageScreenActive(rdram))
+        {
+            return edo_hd::ScreenId::Language;
+        }
+        if (gs == 2)
+        {
+            return edo_hd::ScreenId::IntroLogo;
+        }
+        return edo_hd::ScreenId::None;
+    }
+
+    void refreshHdScreenState(const uint8_t *rdram)
+    {
+        auto &reg = edo_hd::AssetRegistry::instance();
+        g_hdFrame.activeScreen = detectHdScreenId(rdram);
+        if (reg.hasAnyAssets() && g_hdFrame.activeScreen != edo_hd::ScreenId::None)
+        {
+            g_hdFrame.screenOverride = reg.findByScreen(g_hdFrame.activeScreen, g_hdFrame.splashStep);
+        }
+        else
+        {
+            g_hdFrame.screenOverride = nullptr;
+        }
+    }
+
+    void commitHdFrameState(const uint8_t *rdram)
+    {
+        refreshHdScreenState(rdram);
+        const edo_hd::AssetOverride *active =
+            g_hdFrame.hashOverride ? g_hdFrame.hashOverride : g_hdFrame.screenOverride;
+        if (active && isWidescreenActive(rdram))
+        {
+#ifdef EDO_HAS_PARALLEL_GS
+            edo_parallel_gs::setPreservePresentationAlpha(active->mode == edo_hd::LayerMode::Underlay);
+#endif
+            ps2_runtime_set_hd_override(
+                active->path.c_str(),
+                static_cast<int>(active->mode),
+                g_hdFrame.hasFade ? g_hdFrame.fadeR : 0u,
+                g_hdFrame.hasFade ? g_hdFrame.fadeG : 0u,
+                g_hdFrame.hasFade ? g_hdFrame.fadeB : 0u,
+                g_hdFrame.hasFade ? g_hdFrame.fadeA : 0u);
+        }
+        else
+        {
+#ifdef EDO_HAS_PARALLEL_GS
+            edo_parallel_gs::setPreservePresentationAlpha(false);
+#endif
+            ps2_runtime_set_hd_override(nullptr, 0, 0, 0, 0, 0);
+        }
+        g_hdFrame.hashOverride = nullptr;
+        g_hdFrame.hasFade = false;
+        g_hdFrame.fadeR = g_hdFrame.fadeG = g_hdFrame.fadeB = g_hdFrame.fadeA = 0u;
+    }
+
     void updatePresentationMode(const uint8_t *rdram)
     {
         ps2_runtime_set_presentation_mode(
             isWidescreenActive(rdram) ? kPresFull16x9 : kPresPillarboxBlack4x3);
+        refreshHdScreenState(rdram);
     }
 
     void compressMat4ColumnX(uint8_t *rdram, uint32_t matAddr, float scaleX, float centerX)
@@ -225,6 +323,21 @@ namespace
         }
         if (!isGameplayScene(rdram) && readGameState(rdram) == 3)
         {
+            if (g_hdFrame.activeScreen == edo_hd::ScreenId::Title && g_hdFrame.screenOverride != nullptr)
+            {
+                // Quando há override 16:9 HD (title_bg.png), ocultamos o plano 3D CCS 4:3
+                // projetando-o fora do scissor GS sem alterar W (evita NaN/div-by-0),
+                // mantendo o logo e os botões 2D renderizados normalmente em 1:1 por cima.
+                compressMat4ColumnX(rdram, cam + 0x40u, 0.0f, -10000.0f);
+                scaleMat4RowY(rdram, cam + 0x40u, 0.0f, -10000.0f);
+                compressMat4ColumnX(rdram, cam + 0x140u, 0.0f, -10000.0f);
+                scaleMat4RowY(rdram, cam + 0x140u, 0.0f, -10000.0f);
+                compressMat4ColumnX(rdram, cam + 0xC0u, 0.0f, -10.0f);
+                scaleMat4RowY(rdram, cam + 0xC0u, 0.0f, -10.0f);
+                compressMat4ColumnX(rdram, cam + 0x100u, 0.0f, -10000.0f);
+                scaleMat4RowY(rdram, cam + 0x100u, 0.0f, -10000.0f);
+                return;
+            }
             float cy = 2048.0f;
             float h2d = 384.0f;
             if (const uint8_t *p = getConstMemPtr(rdram, cam + 0x270u))
@@ -456,10 +569,100 @@ namespace
         const float right = std::max(x0, x1);
         const float top = std::min(y0, y1);
         const float bottom = std::max(y0, y1);
+        const float spanX = right - left;
+        const float spanY = bottom - top;
+
+        // Sistema de override 16:9 HD por hash de textura VRAM ou ID de tela (Issue #13).
+        auto &hdReg = edo_hd::AssetRegistry::instance();
+        const bool isTextured = (flags & 0x1u) != 0u;
+        if (hdReg.hasAnyAssets() || hdReg.isLogHashesEnabled())
+        {
+            if (isTextured)
+            {
+                uint64_t tex0 = 0ull;
+                std::memcpy(&tex0, spr + 0xD8u, sizeof(tex0));
+                const uint32_t tbp0 = static_cast<uint32_t>(tex0 & 0x3FFFu);
+#ifdef EDO_HAS_PARALLEL_GS
+                const edo_parallel_gs::VramTexInfo texInfo = edo_parallel_gs::lookupVramTexInfo(tbp0);
+                if (hdReg.isLogHashesEnabled() && texInfo.hash != 0u && spanX >= 160.0f && spanY >= 120.0f)
+                {
+                    hdReg.logDiscoveredHash(edo_hd::screenIdName(g_hdFrame.activeScreen),
+                                            texInfo.hash, tbp0, texInfo.width, texInfo.height,
+                                            left, top, right, bottom);
+                }
+                if (const edo_hd::AssetOverride *hashOv = hdReg.findByHash(texInfo.hash))
+                {
+                    g_hdFrame.hashOverride = hashOv;
+                    return;
+                }
+#endif
+            }
+        }
 
         float anchorX = 256.0f;
         const SpriteWideMode mode = classifySprite2D(left, right, top, bottom,
                                                      gameplay, titleScreen, anchorX);
+
+        const bool hdActive = (g_hdFrame.screenOverride != nullptr || g_hdFrame.hashOverride != nullptr);
+        if (hdActive)
+        {
+            // Quads sólidos fullscreen (fades preto/branco): encaminha para o presenter
+            // aplicar sobre o composto final (HD BG + UI PS2) sem corromper o canal alpha.
+            if (!isTextured && spanX >= 440.0f && spanY >= 320.0f)
+            {
+                uint32_t r32 = 0u, g32 = 0u, b32 = 0u, a32 = 0u;
+                float alphaScale = 1.0f;
+                std::memcpy(&r32, spr + 0x90u, sizeof(r32));
+                std::memcpy(&g32, spr + 0x94u, sizeof(g32));
+                std::memcpy(&b32, spr + 0x98u, sizeof(b32));
+                std::memcpy(&a32, spr + 0x9Cu, sizeof(a32));
+                std::memcpy(&alphaScale, spr + 0x40u, sizeof(alphaScale));
+                const auto toU8 = [](float v) -> uint8_t {
+                    const int iv = static_cast<int>(std::lround(v));
+                    return static_cast<uint8_t>(std::clamp(iv, 0, 255));
+                };
+                const uint8_t fa = toU8(static_cast<float>(a32 & 0xFFu) * alphaScale * (255.0f / 128.0f));
+                if (fa > 0u)
+                {
+                    g_hdFrame.hasFade = true;
+                    g_hdFrame.fadeR = toU8(static_cast<float>(r32 & 0xFFu) * (255.0f / 128.0f));
+                    g_hdFrame.fadeG = toU8(static_cast<float>(g32 & 0xFFu) * (255.0f / 128.0f));
+                    g_hdFrame.fadeB = toU8(static_cast<float>(b32 & 0xFFu) * (255.0f / 128.0f));
+                    g_hdFrame.fadeA = std::max(g_hdFrame.fadeA, fa);
+                }
+                return;
+            }
+
+            if (g_hdFrame.screenOverride != nullptr && isTextured)
+            {
+                if (g_hdFrame.activeScreen == edo_hd::ScreenId::Title)
+                {
+                    if (mode == SpriteWideMode::ZoomCover ||
+                        (mode == SpriteWideMode::None && spanX >= 440.0f && spanY >= 320.0f))
+                    {
+                        return;
+                    }
+                }
+                else if (g_hdFrame.activeScreen == edo_hd::ScreenId::Language)
+                {
+                    const bool isEdgeArt = (spanY >= 180.0f) &&
+                                           ((left <= 2.0f && right < 380.0f) || (right >= 510.0f && left > 132.0f));
+                    if (mode == SpriteWideMode::None || isEdgeArt)
+                    {
+                        return;
+                    }
+                }
+                else if (g_hdFrame.activeScreen == edo_hd::ScreenId::IntroLogo ||
+                         g_hdFrame.activeScreen == edo_hd::ScreenId::Loading)
+                {
+                    if (mode == SpriteWideMode::None || (spanX >= 220.0f && spanY >= 180.0f))
+                    {
+                        return;
+                    }
+                }
+            }
+        }
+
         if (mode == SpriteWideMode::None)
         {
             FUN_001d14d0_0x1d14d0(rdram, ctx, runtime);
@@ -1146,8 +1349,28 @@ namespace
         runtime.replaceFunction(0x001D14D0u, emitSprite2D_001d14d0);
         runtime.replaceFunction(0x00108600u, [](uint8_t *r, R5900Context *c, PS2Runtime *rt) {
             updatePresentationMode(r);
+            commitHdFrameState(r);
             FUN_00108600_0x108600(r, c, rt);
         });
+        runtime.replaceFunction(0x001E6500u, [](uint8_t *r, R5900Context *c, PS2Runtime *rt) {
+            const uint32_t obj = getRegU32(c, 4);
+            FUN_001e6500_0x1e6500(r, c, rt);
+            if (obj != 0u)
+            {
+                if (const uint8_t *p = getConstMemPtr(r, obj))
+                {
+                    int16_t st = -1;
+                    std::memcpy(&st, p, sizeof(st));
+                    g_hdFrame.splashStep = static_cast<int>(st);
+                }
+            }
+        });
+#ifdef EDO_HAS_PARALLEL_GS
+        {
+            const auto &hdReg = edo_hd::AssetRegistry::instance();
+            edo_parallel_gs::setTextureHashTracking(hdReg.hasAnyAssets() || hdReg.isLogHashesEnabled());
+        }
+#endif
         ps2_runtime_set_presentation_mode(isWidescreenEnabled() ? kPresFull16x9 : kPresPillarboxBlack4x3);
         runtime.replaceFunction(0x001007D0u, [](uint8_t *r, R5900Context *c, PS2Runtime *rt) {
             // FUN_001007d0 e o yield (RotateThreadReadyQueue(0x7d)) usado em busy-loops
@@ -1501,6 +1724,7 @@ namespace
             });
             runtime.replaceFunction(0x00108600u, [](uint8_t *r, R5900Context *c, PS2Runtime *rt) {
                 updatePresentationMode(r);
+                commitHdFrameState(r);
                 static int n = 0;
                 if (++n <= 5) {
                     const uint32_t ac = *reinterpret_cast<const uint32_t *>(getConstMemPtr(r, 0x3EE8ACu));
@@ -1652,6 +1876,7 @@ namespace
                 FUN_001e6500_0x1e6500(r, c, rt);
                 int v = static_cast<int32_t>(getRegU32(c, 2));
                 int16_t st = obj ? *reinterpret_cast<const int16_t *>(getConstMemPtr(r, obj)) : -1;
+                g_hdFrame.splashStep = static_cast<int>(st);
                 if (v != last || st != lastState) {
                     last = v; lastState = st;
                     const uint32_t gp4 = *reinterpret_cast<const uint32_t *>(getConstMemPtr(r, 0x617EF4u));
