@@ -127,9 +127,37 @@ namespace
         return menuObj != 0u;
     }
 
+    bool isWidescreenActive(const uint8_t *rdram)
+    {
+        return isWidescreenEnabled() && !isFmvPlaying(rdram);
+    }
+
+    int32_t readGameState(const uint8_t *rdram)
+    {
+        if (!rdram)
+        {
+            return 0;
+        }
+        uint32_t statePtr = 0u;
+        if (const uint8_t *p = getConstMemPtr(rdram, 0x617EF0u - 0x230u))
+        {
+            std::memcpy(&statePtr, p, sizeof(statePtr));
+        }
+        if (statePtr == 0u)
+        {
+            return 0;
+        }
+        int32_t state = 0;
+        if (const uint8_t *p = getConstMemPtr(rdram, statePtr))
+        {
+            std::memcpy(&state, p, sizeof(state));
+        }
+        return state;
+    }
+
     bool isGameplayScene(const uint8_t *rdram)
     {
-        if (!isWidescreenEnabled() || isFmvPlaying(rdram) || isMainMenuActive(rdram))
+        if (!isWidescreenActive(rdram) || isMainMenuActive(rdram))
         {
             return false;
         }
@@ -141,7 +169,7 @@ namespace
     void updatePresentationMode(const uint8_t *rdram)
     {
         ps2_runtime_set_presentation_mode(
-            isGameplayScene(rdram) ? kPresFull16x9 : kPresPillarboxBlack4x3);
+            isWidescreenActive(rdram) ? kPresFull16x9 : kPresPillarboxBlack4x3);
     }
 
     void compressMat4ColumnX(uint8_t *rdram, uint32_t matAddr, float scaleX, float centerX)
@@ -172,7 +200,7 @@ namespace
         const uint32_t cam = getRegU32(ctx, 4);
         FUN_0010dd00_0x10dd00(rdram, ctx, runtime);
         updatePresentationMode(rdram);
-        if (cam == 0u || !isGameplayScene(rdram))
+        if (cam == 0u || !isWidescreenActive(rdram))
         {
             return;
         }
@@ -198,7 +226,7 @@ namespace
     void renderCamUnproject_0010e530(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
     {
         const uint32_t screen2dAddr = getRegU32(ctx, 6);
-        uint8_t *screen2dPtr = (screen2dAddr != 0u && isGameplayScene(rdram))
+        uint8_t *screen2dPtr = (screen2dAddr != 0u && isWidescreenActive(rdram))
                                    ? getMemPtr(rdram, screen2dAddr)
                                    : nullptr;
         float origX = 0.0f;
@@ -231,35 +259,81 @@ namespace
     };
     thread_local ActiveRotatedSpriteAnchor g_rotatedSpriteAnchor{};
 
-    // Escolhe a âncora horizontal (0 = esquerda, 256 = centro, 512 = direita)
-    // no espaço virtual 2D 512x384 do jogo. Retorna false para elementos
-    // fullscreen (fundos, fades, flashes, barras letterbox) que devem cobrir toda a tela.
-    // Em menus, ancora tudo no centro (256) para manter 2D e 3D CCS 100% alinhados;
-    // em gameplay (BTL/ADV), ancora HUD nas bordas esquerda/direita.
-    bool selectHudAnchorX(float left, float right, bool edgeAnchor, float &outAnchorX)
+    // Modo de adaptação 2D em 16:9:
+    //   None      = mantém tela cheia (fundos fullscreen, fades, barras letterbox)
+    //   AnchorX   = comprime X por 0.75 em torno de anchorX (proporção 1:1 sem esticar)
+    //   ZoomCover = zoom vertical 4/3 em torno de y=192 mantendo X em 0..512 (Pan & Scan
+    //               1:1 para ilustrações 4:3 divididas em tiles, ex. arte da tela de título)
+    enum class SpriteWideMode
     {
-        const float span = right - left;
-        if (span >= 440.0f)
+        None,
+        AnchorX,
+        ZoomCover,
+    };
+
+    SpriteWideMode classifySprite2D(float left, float right, float top, float bottom,
+                                    bool gameplay, bool titleScreen, float &outAnchorX)
+    {
+        const float spanX = right - left;
+        const float spanY = bottom - top;
+
+        // Sprites fullscreen horizontais (fundos, fades, flashes, bordas) preenchem 16:9.
+        if (spanX >= 440.0f)
         {
-            return false;
+            return SpriteWideMode::None;
         }
-        if (!edgeAnchor)
+
+        // Tiles de fundo de 256px (ou metades da tela encostadas em 0/256/512) com altura
+        // grande: na tela de título aplicamos ZoomCover (preenche 16:9 mantendo proporção
+        // 1:1 dos rostos); nos demais menus mantemos cobrindo 16:9 (pergaminho/céu).
+        const bool isBgTileX = (spanX >= 220.0f && spanX <= 290.0f) &&
+                               (left <= 4.0f || right >= 508.0f || std::fabs(left - 256.0f) <= 4.0f);
+        const bool isBgTileY = (spanY >= 180.0f);
+        if (!gameplay && isBgTileX && isBgTileY)
         {
+            return titleScreen ? SpriteWideMode::ZoomCover : SpriteWideMode::None;
+        }
+
+        // Na tela de título, ilustrações grandes que encostam na borda esquerda/direita
+        // também usam ZoomCover para não criar emenda com o fundo.
+        if (titleScreen && spanY >= 240.0f && (left <= 8.0f || right >= 504.0f))
+        {
+            return SpriteWideMode::ZoomCover;
+        }
+
+        // Em gameplay (BTL/ADV), ancora HUD nas bordas esquerda/direita ou centro.
+        if (gameplay)
+        {
+            if (right <= 248.0f)
+            {
+                outAnchorX = 0.0f;
+                return SpriteWideMode::AnchorX;
+            }
+            if (left >= 264.0f)
+            {
+                outAnchorX = 512.0f;
+                return SpriteWideMode::AnchorX;
+            }
             outAnchorX = 256.0f;
-            return true;
+            return SpriteWideMode::AnchorX;
         }
-        if (right <= 248.0f)
+
+        // Em menus, ilustrações coladas na borda direita/esquerda (ex: Naruto na tela de
+        // idioma) ancoram na respectiva borda para não expor corte vertical no meio da tela;
+        // todos os demais sprites 2D ancoram no centro (256) para alinhar com 3D CCS.
+        if (spanY >= 180.0f && left <= 2.0f && right < 380.0f)
         {
             outAnchorX = 0.0f;
-            return true;
+            return SpriteWideMode::AnchorX;
         }
-        if (left >= 264.0f)
+        if (spanY >= 180.0f && right >= 510.0f && left > 132.0f)
         {
             outAnchorX = 512.0f;
-            return true;
+            return SpriteWideMode::AnchorX;
         }
+
         outAnchorX = 256.0f;
-        return true;
+        return SpriteWideMode::AnchorX;
     }
 
     // 0x0010F1B0: projeta vértice 2D virtual (512x384) -> GS XYZ2 12.4 via cam+0x1C0.
@@ -291,13 +365,14 @@ namespace
     void emitSprite2D_001d14d0(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
     {
         const uint32_t spriteAddr = getRegU32(ctx, 4);
-        if (spriteAddr == 0u || !isHudAnchorEnabled() || !isGameplayScene(rdram))
+        if (spriteAddr == 0u || !isHudAnchorEnabled() || !isWidescreenActive(rdram))
         {
             FUN_001d14d0_0x1d14d0(rdram, ctx, runtime);
             return;
         }
 
-        constexpr bool edgeAnchor = true;
+        const bool gameplay = isGameplayScene(rdram);
+        const bool titleScreen = (!gameplay && readGameState(rdram) == 3);
 
         uint8_t *spr = getMemPtr(rdram, spriteAddr);
         if (!spr)
@@ -307,10 +382,12 @@ namespace
         }
 
         uint32_t flags = 0u;
-        float ox = 0.0f, px = 0.0f, w = 0.0f, h = 0.0f;
+        float ox = 0.0f, oy = 0.0f, px = 0.0f, py = 0.0f, w = 0.0f, h = 0.0f;
         std::memcpy(&flags, spr + 0x04u, sizeof(flags));
         std::memcpy(&ox, spr + 0x44u, sizeof(ox));
+        std::memcpy(&oy, spr + 0x48u, sizeof(oy));
         std::memcpy(&px, spr + 0x50u, sizeof(px));
+        std::memcpy(&py, spr + 0x54u, sizeof(py));
         std::memcpy(&w, spr + 0x58u, sizeof(w));
         std::memcpy(&h, spr + 0x5Cu, sizeof(h));
 
@@ -320,7 +397,8 @@ namespace
             // e aplica compressão X pós-rotação em FUN_0010f1b0.
             const float radius = 0.5f * std::max(std::fabs(w), std::fabs(h));
             float anchorX = 256.0f;
-            if (selectHudAnchorX(px - radius, px + radius, edgeAnchor, anchorX))
+            if (classifySprite2D(px - radius, px + radius, py - radius, py + radius,
+                                 gameplay, titleScreen, anchorX) == SpriteWideMode::AnchorX)
             {
                 const ActiveRotatedSpriteAnchor prev = g_rotatedSpriteAnchor;
                 g_rotatedSpriteAnchor = {true, anchorX};
@@ -334,12 +412,41 @@ namespace
 
         const float x0 = px + ox;
         const float x1 = x0 + w;
+        const float y0 = py + oy;
+        const float y1 = y0 + h;
         const float left = std::min(x0, x1);
         const float right = std::max(x0, x1);
+        const float top = std::min(y0, y1);
+        const float bottom = std::max(y0, y1);
+
         float anchorX = 256.0f;
-        if (!selectHudAnchorX(left, right, edgeAnchor, anchorX))
+        const SpriteWideMode mode = classifySprite2D(left, right, top, bottom,
+                                                     gameplay, titleScreen, anchorX);
+        if (mode == SpriteWideMode::None)
         {
             FUN_001d14d0_0x1d14d0(rdram, ctx, runtime);
+            return;
+        }
+
+        if (mode == SpriteWideMode::ZoomCover)
+        {
+            // Zoom vertical 4/3 em torno do centro Y=192: preserva proporção 1:1
+            // enquanto o X ocupa 0..512 (preenchendo os 16:9 sem esticar os rostos).
+            constexpr float kZoomY = 1.0f / kWidescreenXScale; // 4/3
+            const float newY0 = 192.0f + (y0 - 192.0f) * kZoomY;
+            const float newOy = oy * kZoomY;
+            const float newPy = newY0 - newOy;
+            const float newH = h * kZoomY;
+
+            std::memcpy(spr + 0x48u, &newOy, sizeof(newOy));
+            std::memcpy(spr + 0x54u, &newPy, sizeof(newPy));
+            std::memcpy(spr + 0x5Cu, &newH, sizeof(newH));
+
+            FUN_001d14d0_0x1d14d0(rdram, ctx, runtime);
+
+            std::memcpy(spr + 0x48u, &oy, sizeof(oy));
+            std::memcpy(spr + 0x54u, &py, sizeof(py));
+            std::memcpy(spr + 0x5Cu, &h, sizeof(h));
             return;
         }
 
@@ -1003,7 +1110,7 @@ namespace
             updatePresentationMode(r);
             FUN_00108600_0x108600(r, c, rt);
         });
-        ps2_runtime_set_presentation_mode(kPresPillarboxBlack4x3);
+        ps2_runtime_set_presentation_mode(isWidescreenEnabled() ? kPresFull16x9 : kPresPillarboxBlack4x3);
         runtime.replaceFunction(0x001007D0u, [](uint8_t *r, R5900Context *c, PS2Runtime *rt) {
             // FUN_001007d0 e o yield (RotateThreadReadyQueue(0x7d)) usado em busy-loops
             // pelas threads do player de FMV (.PSS). Contabilizar ~0.5 ms de ciclos EE
