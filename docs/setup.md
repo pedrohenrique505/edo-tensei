@@ -14,6 +14,7 @@ cmake --build external/PS2Recomp/out/build --target ps2_recomp ps2_analyzer
 
 tools/ghidra_export.sh
 external/PS2Recomp/out/build/ps2xRecomp/ps2_recomp ghidra/export/SLES_556.05.toml
+python3 tools/recomp_ctors.py
 ```
 
 Abra `ghidra/headless/EdoTensei_pal.gpr` para inspecionar a análise usada pela recompilação. O CSV e o TOML ficam em `ghidra/export/`, e o C++ principal é gerado em `ghidra/export/output/`.
