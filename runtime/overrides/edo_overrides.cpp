@@ -41,6 +41,8 @@ extern void edoRegisterCtorFunctions(PS2Runtime &runtime);
 #endif
 
 extern std::atomic<bool> g_edoDiagBattleActive;
+extern "C" void ps2_runtime_set_presentation_mode(int mode);
+extern "C" int ps2_runtime_get_aspect_setting();
 
 struct EdoOverlayEntry
 {
@@ -62,6 +64,170 @@ namespace
 {
     constexpr uint32_t kEntry = 0x00100008u;
     constexpr uint32_t kElfCrc32 = 0x49444F1Eu;
+
+    // Controle de widescreen 16:9 Hor+ e modo de apresentação por cena.
+    // Modos devem coincidir com EdoPresentationMode em ps2_runtime.cpp:
+    //   1 = Full16x9, 2 = PillarboxAmbient4x3, 3 = PillarboxBlack4x3.
+    constexpr int kPresFull16x9 = 1;
+    constexpr int kPresPillarboxAmbient4x3 = 2;
+    constexpr int kPresPillarboxBlack4x3 = 3;
+    constexpr float kWidescreenXScale = 0.75f; // (4/3) / (16/9)
+
+    std::atomic<uint32_t> g_activeOverlayId{0u};
+
+    bool isWidescreenEnabled()
+    {
+        static const bool enabled = [] {
+            const char *ws = std::getenv("EDO_WIDESCREEN");
+            if (ws && *ws && *ws == '0')
+            {
+                return false;
+            }
+            // EDO_ASPECT=4:3 (1) ou native (3) desativa o Hor+ 16:9.
+            const int aspect = ps2_runtime_get_aspect_setting();
+            if (aspect == 1 || aspect == 3)
+            {
+                return false;
+            }
+            return true;
+        }();
+        return enabled;
+    }
+
+    bool isFmvPlaying(const uint8_t *rdram)
+    {
+        if (!rdram)
+        {
+            return false;
+        }
+        uint32_t ctrl = 0u;
+        uint32_t mp = 0u;
+        if (const uint8_t *p = getConstMemPtr(rdram, 0x617B3Cu))
+        {
+            std::memcpy(&ctrl, p, sizeof(ctrl));
+        }
+        if (const uint8_t *p = getConstMemPtr(rdram, 0x617B14u))
+        {
+            std::memcpy(&mp, p, sizeof(mp));
+        }
+        return ctrl != 0u || mp != 0u;
+    }
+
+    bool isMainMenuActive(const uint8_t *rdram)
+    {
+        if (!rdram)
+        {
+            return false;
+        }
+        uint32_t menuObj = 0u;
+        if (const uint8_t *p = getConstMemPtr(rdram, 0x617D10u))
+        {
+            std::memcpy(&menuObj, p, sizeof(menuObj));
+        }
+        return menuObj != 0u;
+    }
+
+    bool isWidescreen3dScene(const uint8_t *rdram)
+    {
+        if (!isWidescreenEnabled() || isFmvPlaying(rdram) || isMainMenuActive(rdram))
+        {
+            return false;
+        }
+        const uint32_t ovl = g_activeOverlayId.load(std::memory_order_relaxed);
+        // 1 = BTL.BIN (lutas), 2 = ADV.BIN (modo aventura + cutscenes in-engine).
+        return ovl == 1u || ovl == 2u;
+    }
+
+    void updatePresentationMode(const uint8_t *rdram)
+    {
+        if (isFmvPlaying(rdram))
+        {
+            ps2_runtime_set_presentation_mode(kPresPillarboxBlack4x3);
+            return;
+        }
+        if (isWidescreen3dScene(rdram))
+        {
+            ps2_runtime_set_presentation_mode(kPresFull16x9);
+            return;
+        }
+        if (!isWidescreenEnabled())
+        {
+            ps2_runtime_set_presentation_mode(kPresPillarboxBlack4x3);
+            return;
+        }
+        ps2_runtime_set_presentation_mode(kPresPillarboxAmbient4x3);
+    }
+
+    void compressMat4ColumnX(uint8_t *rdram, uint32_t matAddr, float scaleX, float centerX)
+    {
+        uint8_t *p = getMemPtr(rdram, matAddr);
+        if (!p)
+        {
+            return;
+        }
+        float m[16];
+        std::memcpy(m, p, sizeof(m));
+        const float bias = (1.0f - scaleX) * centerX;
+        for (int col = 0; col < 4; ++col)
+        {
+            m[col * 4 + 0] = scaleX * m[col * 4 + 0] + bias * m[col * 4 + 3];
+        }
+        std::memcpy(p, m, sizeof(m));
+    }
+
+    // 0x0010DD00: renderCam_buildProjection(cam, viewMat, optionalParentMat).
+    // Aplica widescreen 16:9 Hor+ comprimindo a coluna X das matrizes de projeção:
+    //   cam+0x40  (mundo->tela, centro cam+0x26C)
+    //   cam+0x140 (vista->tela, centro cam+0x26C)
+    //   cam+0xC0  (mundo->clip NDC, centro 0)
+    //   cam+0x100 (mundo->2D virtual 512px, centro cam+0x28C / 2)
+    void renderCamBuildProjection_0010dd00(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
+    {
+        const uint32_t cam = getRegU32(ctx, 4);
+        FUN_0010dd00_0x10dd00(rdram, ctx, runtime);
+        updatePresentationMode(rdram);
+        if (cam == 0u || !isWidescreen3dScene(rdram))
+        {
+            return;
+        }
+        float cx = 2048.0f;
+        float w2d = 512.0f;
+        if (const uint8_t *p = getConstMemPtr(rdram, cam + 0x26Cu))
+        {
+            std::memcpy(&cx, p, sizeof(cx));
+        }
+        if (const uint8_t *p = getConstMemPtr(rdram, cam + 0x28Cu))
+        {
+            std::memcpy(&w2d, p, sizeof(w2d));
+        }
+        compressMat4ColumnX(rdram, cam + 0x40u, kWidescreenXScale, cx);
+        compressMat4ColumnX(rdram, cam + 0x140u, kWidescreenXScale, cx);
+        compressMat4ColumnX(rdram, cam + 0xC0u, kWidescreenXScale, 0.0f);
+        compressMat4ColumnX(rdram, cam + 0x100u, kWidescreenXScale, w2d * 0.5f);
+    }
+
+    // 0x0010E530: unproject2DToWorld(cam, outWorld, screen2D, depthZ).
+    // Usa cam+0x2A0 como focal isotrópico em X e Y; em Hor+ 16:9 ampliamos dx
+    // (offset de 256.0) por 1/0.75 sem alterar cam+0x2A0 (preservando Y).
+    void renderCamUnproject_0010e530(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
+    {
+        const uint32_t screen2dAddr = getRegU32(ctx, 6);
+        uint8_t *screen2dPtr = (screen2dAddr != 0u && isWidescreen3dScene(rdram))
+                                   ? getMemPtr(rdram, screen2dAddr)
+                                   : nullptr;
+        float origX = 0.0f;
+        if (screen2dPtr)
+        {
+            std::memcpy(&origX, screen2dPtr, sizeof(origX));
+            const float adjX = 256.0f + (origX - 256.0f) / kWidescreenXScale;
+            std::memcpy(screen2dPtr, &adjX, sizeof(adjX));
+        }
+        FUN_0010e530_0x10e530(rdram, ctx, runtime);
+        if (screen2dPtr)
+        {
+            std::memcpy(screen2dPtr, &origX, sizeof(origX));
+        }
+    }
 
     // 0x0015F068: write(fd, buf, len) da libkernel para stdout/stderr -> redireciona para o host.
     void ttyWrite(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
@@ -468,6 +634,7 @@ namespace
             activeEntries = nullptr;
             activeCount = 0;
             activeId = 0;
+            g_activeOverlayId.store(0u, std::memory_order_relaxed);
         }
 
         if (nextEntries != nullptr && nextCount > 0)
@@ -485,6 +652,7 @@ namespace
             activeEntries = nextEntries;
             activeCount = nextCount;
             activeId = overlayId;
+            g_activeOverlayId.store(overlayId, std::memory_order_relaxed);
             std::fprintf(stderr, "[edo:ovl] ativo id=%u (%s) base=0x%08X size=0x%X (%zu entrypoints)\n",
                          overlayId, name ? name : "?", base, size, nextCount);
             std::fflush(stderr);
@@ -515,6 +683,7 @@ namespace
                     char nameBuf[33]{};
                     std::memcpy(nameBuf, hdr + 0x20, 32);
                     activateOverlay(runtime, overlayId, nameBuf, base, size);
+                    updatePresentationMode(rdram);
                 }
             }
         }
@@ -696,6 +865,13 @@ namespace
 
         // Sobrescreve handlers genéricos com versões específicas/instrumentadas.
         runtime.replaceFunction(0x00100270u, overlayActivateHook);
+        runtime.replaceFunction(0x0010DD00u, renderCamBuildProjection_0010dd00);
+        runtime.replaceFunction(0x0010E530u, renderCamUnproject_0010e530);
+        runtime.replaceFunction(0x00108600u, [](uint8_t *r, R5900Context *c, PS2Runtime *rt) {
+            updatePresentationMode(r);
+            FUN_00108600_0x108600(r, c, rt);
+        });
+        ps2_runtime_set_presentation_mode(isWidescreenEnabled() ? kPresPillarboxAmbient4x3 : kPresPillarboxBlack4x3);
         runtime.replaceFunction(0x001007D0u, [](uint8_t *r, R5900Context *c, PS2Runtime *rt) {
             // FUN_001007d0 e o yield (RotateThreadReadyQueue(0x7d)) usado em busy-loops
             // pelas threads do player de FMV (.PSS). Contabilizar ~0.5 ms de ciclos EE
@@ -792,6 +968,7 @@ namespace
                 }
             });
             runtime.replaceFunction(0x00108600u, [](uint8_t *r, R5900Context *c, PS2Runtime *rt) {
+                updatePresentationMode(r);
                 const uint32_t menuObj = *reinterpret_cast<const uint32_t *>(getConstMemPtr(r, 0x617D10u));
                 const auto t0 = std::chrono::steady_clock::now();
                 FUN_00108600_0x108600(r, c, rt);
@@ -1046,6 +1223,7 @@ namespace
                 FUN_001d5200_0x1d5200(r, c, rt);
             });
             runtime.replaceFunction(0x00108600u, [](uint8_t *r, R5900Context *c, PS2Runtime *rt) {
+                updatePresentationMode(r);
                 static int n = 0;
                 if (++n <= 5) {
                     const uint32_t ac = *reinterpret_cast<const uint32_t *>(getConstMemPtr(r, 0x3EE8ACu));
