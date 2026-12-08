@@ -8,6 +8,7 @@
 #include "edo_parallel_gs.h"
 #include "ps2_runtime.h"
 #include "runtime/gs/gs_cpu_backend.h"
+#include "runtime/gs/ps2_gs_memory.h"
 #include "runtime/ps2_memory.h"
 #include "context.hpp"
 #include "device.hpp"
@@ -1231,6 +1232,128 @@ public:
         return true;
     }
 
+    bool copyLatestFrameRgba(std::vector<uint8_t> &outRgba, uint32_t &outW, uint32_t &outH)
+    {
+        std::lock_guard<std::mutex> plock(m_presentMutex);
+        if (m_presentFrame.empty() || m_presentWidth == 0 || m_presentHeight == 0)
+            return false;
+        outRgba = m_presentFrame;
+        outW = m_presentWidth;
+        outH = m_presentHeight;
+        return true;
+    }
+
+    bool readTextureRgba(uint64_t tex0, std::vector<uint8_t> &outRgba, uint32_t &outW, uint32_t &outH)
+    {
+        drainQueue();
+        std::lock_guard<std::recursive_mutex> lock(m_mutex);
+        if (!ensureInit())
+            return false;
+
+        const uint32_t tbp0 = static_cast<uint32_t>(tex0 & 0x3FFFu);
+        uint32_t tbw = static_cast<uint32_t>((tex0 >> 14) & 0x3Fu);
+        const uint32_t psm = static_cast<uint32_t>((tex0 >> 20) & 0x3Fu);
+        const uint32_t tw = static_cast<uint32_t>((tex0 >> 26) & 0xFu);
+        const uint32_t th = static_cast<uint32_t>((tex0 >> 30) & 0xFu);
+        const uint32_t cbp = static_cast<uint32_t>((tex0 >> 37) & 0x3FFFu);
+        const uint32_t cpsm = static_cast<uint32_t>((tex0 >> 51) & 0xFu);
+        const uint32_t csa = static_cast<uint32_t>((tex0 >> 56) & 0x1Fu);
+
+        const uint32_t w = 1u << std::min<uint32_t>(tw, 10u);
+        const uint32_t h = 1u << std::min<uint32_t>(th, 10u);
+        if (w == 0 || h == 0 || w > 1024u || h > 1024u)
+            return false;
+        if (tbw == 0)
+            tbw = std::max<uint32_t>(1u, w / 64u);
+
+        m_gpu.flush();
+        const auto *vramConst = static_cast<const uint8_t *>(m_gpu.map_vram_read(0, kVram));
+        if (!vramConst)
+            return false;
+        std::vector<uint8_t> vram(vramConst, vramConst + kVram);
+        uint8_t *vramPtr = vram.data();
+
+        auto decode16 = [](uint32_t c) -> uint32_t {
+            const uint32_t r = ((c >> 0) & 31u) << 3;
+            const uint32_t g = ((c >> 5) & 31u) << 3;
+            const uint32_t b = ((c >> 10) & 31u) << 3;
+            const uint32_t a = (c & 0x8000u) ? 255u : 0u;
+            return r | (g << 8) | (b << 16) | (a << 24);
+        };
+        auto scalePs2Alpha = [](uint32_t c) -> uint32_t {
+            const uint32_t a = std::min<uint32_t>(255u, ((c >> 24) & 0xFFu) * 2u);
+            return (c & 0x00FFFFFFu) | (a << 24);
+        };
+        auto readClutColor = [&](uint32_t idx, bool is8bit) -> uint32_t {
+            uint32_t cx = 0, cy = 0;
+            if (is8bit)
+            {
+                const uint32_t swiz = (idx & 0xE7u) | ((idx & 0x08u) << 1) | ((idx & 0x10u) >> 1);
+                cx = swiz & 15u;
+                cy = swiz >> 4;
+            }
+            else
+            {
+                cx = (idx & 7u) + ((csa & 1u) ? 8u : 0u);
+                cy = (idx >> 3) + (csa >> 1) * 2u;
+            }
+            if (cpsm == 2u)
+                return decode16(GSMem::ReadCT16(vramPtr, cbp, 1, cx, cy));
+            if (cpsm == 10u)
+                return decode16(GSMem::ReadCT16S(vramPtr, cbp, 1, cx, cy));
+            return scalePs2Alpha(GSMem::ReadCT32(vramPtr, cbp, 1, cx, cy));
+        };
+
+        outRgba.resize(static_cast<size_t>(w) * h * 4u);
+        for (uint32_t y = 0; y < h; ++y)
+        {
+            for (uint32_t x = 0; x < w; ++x)
+            {
+                uint32_t rgba = 0xFF000000u;
+                switch (psm)
+                {
+                case 0x00u:
+                    rgba = scalePs2Alpha(GSMem::ReadCT32(vramPtr, tbp0, tbw, x, y));
+                    break;
+                case 0x01u:
+                    rgba = (GSMem::ReadCT24(vramPtr, tbp0, tbw, x, y) & 0x00FFFFFFu) | 0xFF000000u;
+                    break;
+                case 0x02u:
+                    rgba = decode16(GSMem::ReadCT16(vramPtr, tbp0, tbw, x, y));
+                    break;
+                case 0x0Au:
+                    rgba = decode16(GSMem::ReadCT16S(vramPtr, tbp0, tbw, x, y));
+                    break;
+                case 0x13u:
+                    rgba = readClutColor(GSMem::ReadP8(vramPtr, tbp0, tbw, x, y) & 0xFFu, true);
+                    break;
+                case 0x1Bu:
+                    rgba = readClutColor(GSMem::ReadP8H(vramPtr, tbp0, tbw, x, y) & 0xFFu, true);
+                    break;
+                case 0x14u:
+                    rgba = readClutColor(GSMem::ReadP4(vramPtr, tbp0, tbw, x, y) & 0xFu, false);
+                    break;
+                case 0x24u:
+                    rgba = readClutColor(GSMem::ReadP4HL(vramPtr, tbp0, tbw, x, y) & 0xFu, false);
+                    break;
+                case 0x2Cu:
+                    rgba = readClutColor(GSMem::ReadP4HH(vramPtr, tbp0, tbw, x, y) & 0xFu, false);
+                    break;
+                default:
+                    return false;
+                }
+                const size_t dst = (static_cast<size_t>(y) * w + x) * 4u;
+                outRgba[dst + 0] = static_cast<uint8_t>(rgba & 0xFFu);
+                outRgba[dst + 1] = static_cast<uint8_t>((rgba >> 8) & 0xFFu);
+                outRgba[dst + 2] = static_cast<uint8_t>((rgba >> 16) & 0xFFu);
+                outRgba[dst + 3] = static_cast<uint8_t>((rgba >> 24) & 0xFFu);
+            }
+        }
+        outW = w;
+        outH = h;
+        return true;
+    }
+
     bool copyPresentationFrame(std::vector<uint8_t> &outPixels, uint32_t &outWidth,
                                uint32_t &outHeight) override
     {
@@ -1334,6 +1457,16 @@ bool installIfRequested(PS2Runtime &runtime)
 bool saveLatestFramePPM(const char *path)
 {
     return g_sink ? g_sink->saveLatestFramePPM(path) : false;
+}
+
+bool copyLatestFrameRgba(std::vector<uint8_t> &outRgba, uint32_t &outW, uint32_t &outH)
+{
+    return g_sink ? g_sink->copyLatestFrameRgba(outRgba, outW, outH) : false;
+}
+
+bool readTextureRgba(uint64_t tex0, std::vector<uint8_t> &outRgba, uint32_t &outW, uint32_t &outH)
+{
+    return g_sink ? g_sink->readTextureRgba(tex0, outRgba, outW, outH) : false;
 }
 
 void setTextureHashTracking(bool enabled)

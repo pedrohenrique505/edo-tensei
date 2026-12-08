@@ -22,6 +22,8 @@
 //   EDO_HD_ASSETS=0      desativa overrides HD (fallback para ZoomCover / 4:3)
 //   EDO_HD_DIR=<path>    diretório prioritário para artes 16:9 HD
 //   EDO_HD_LOG_HASHES=1  registra no stderr os hashes das texturas 2D ativas por tela
+//   EDO_HD_DUMP=1        exporta texturas 2D originais e referências de tela em PNG
+//   EDO_HD_DUMP_DIR=...  diretório de saída do dump (padrão: assets/hd/_dump)
 
 #include <algorithm>
 #include <cctype>
@@ -129,7 +131,29 @@ namespace edo_hd
 
         bool isEnabled() const { return m_enabled; }
         bool isLogHashesEnabled() const { return m_logHashes; }
+        bool isDumpEnabled() const { return m_dumpEnabled; }
+        const std::filesystem::path &dumpDir() const { return m_dumpDir; }
         bool hasAnyAssets() const { return m_enabled && m_hasAnyAssets; }
+
+        bool claimTextureDump(uint64_t hash)
+        {
+            if (!m_dumpEnabled || hash == 0u)
+            {
+                return false;
+            }
+            std::lock_guard<std::mutex> lk(m_logMutex);
+            return m_dumpedHashes.insert(hash).second;
+        }
+
+        bool claimScreenDump(const std::string &screenKey)
+        {
+            if (!m_dumpEnabled || screenKey.empty())
+            {
+                return false;
+            }
+            std::lock_guard<std::mutex> lk(m_logMutex);
+            return m_dumpedScreens.insert(screenKey).second;
+        }
 
         const AssetOverride *findByScreen(ScreenId id, int subIndex = -1) const
         {
@@ -241,6 +265,30 @@ namespace edo_hd
             if (const char *v = std::getenv("EDO_HD_LOG_HASHES"); v && *v && *v != '0')
             {
                 m_logHashes = true;
+            }
+            if (const char *v = std::getenv("EDO_HD_DUMP"); v && *v && *v != '0')
+            {
+                m_dumpEnabled = true;
+                if (const char *d = std::getenv("EDO_HD_DUMP_DIR"); d && *d)
+                {
+                    m_dumpDir = std::filesystem::path(d);
+                }
+                else
+                {
+                    std::error_code ec;
+                    if (std::filesystem::exists("../CMakeLists.txt", ec))
+                    {
+                        m_dumpDir = std::filesystem::path("../assets/hd/_dump");
+                    }
+                    else
+                    {
+                        m_dumpDir = std::filesystem::path("assets/hd/_dump");
+                    }
+                }
+                std::error_code ec;
+                std::filesystem::create_directories(m_dumpDir, ec);
+                std::fprintf(stderr, "[edo:hd] dump ativo em %s\n", m_dumpDir.string().c_str());
+                std::fflush(stderr);
             }
             reload();
         }
@@ -368,11 +416,15 @@ namespace edo_hd
 
         bool m_enabled = true;
         bool m_logHashes = false;
+        bool m_dumpEnabled = false;
         bool m_hasAnyAssets = false;
+        std::filesystem::path m_dumpDir;
         std::unordered_map<int, AssetOverride> m_byScreen;
         std::unordered_map<int, AssetOverride> m_logoByIndex;
         std::unordered_map<uint64_t, AssetOverride> m_byHash;
         std::mutex m_logMutex;
         std::unordered_set<std::string> m_loggedKeys;
+        std::unordered_set<uint64_t> m_dumpedHashes;
+        std::unordered_set<std::string> m_dumpedScreens;
     };
 } // namespace edo_hd

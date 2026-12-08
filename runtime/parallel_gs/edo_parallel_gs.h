@@ -20,6 +20,8 @@ struct VramTexInfo
 
 bool installIfRequested(PS2Runtime &runtime);
 bool saveLatestFramePPM(const char *path);
+bool copyLatestFrameRgba(std::vector<uint8_t> &outRgba, uint32_t &outW, uint32_t &outH);
+bool readTextureRgba(uint64_t tex0, std::vector<uint8_t> &outRgba, uint32_t &outW, uint32_t &outH);
 void setTextureHashTracking(bool enabled);
 void setPreservePresentationAlpha(bool enabled);
 VramTexInfo lookupVramTexInfo(uint32_t tbp0);

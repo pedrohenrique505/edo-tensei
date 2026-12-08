@@ -47,6 +47,7 @@ extern "C" void ps2_runtime_set_presentation_mode(int mode);
 extern "C" int ps2_runtime_get_aspect_setting();
 extern "C" void ps2_runtime_set_hd_override(const char *path, int mode,
                                             uint8_t fadeR, uint8_t fadeG, uint8_t fadeB, uint8_t fadeA);
+extern "C" bool ps2_runtime_save_rgba_png(const char *path, int width, int height, const uint8_t *rgba);
 
 struct EdoOverlayEntry
 {
@@ -186,6 +187,8 @@ namespace
     struct HdFrameState
     {
         edo_hd::ScreenId activeScreen = edo_hd::ScreenId::None;
+        edo_hd::ScreenId lastScreen = edo_hd::ScreenId::None;
+        int screenFrames = 0;
         const edo_hd::AssetOverride *screenOverride = nullptr;
         const edo_hd::AssetOverride *hashOverride = nullptr;
         int splashStep = -1;
@@ -199,7 +202,12 @@ namespace
 
     edo_hd::ScreenId detectHdScreenId(const uint8_t *rdram)
     {
-        if (!rdram || !isWidescreenActive(rdram) || isGameplayScene(rdram) || isMainMenuActive(rdram))
+        if (!rdram || isFmvPlaying(rdram) || isMainMenuActive(rdram))
+        {
+            return edo_hd::ScreenId::None;
+        }
+        const uint32_t ovl = g_activeOverlayId.load(std::memory_order_relaxed);
+        if (ovl == 1u || ovl == 2u)
         {
             return edo_hd::ScreenId::None;
         }
@@ -236,6 +244,44 @@ namespace
     void commitHdFrameState(const uint8_t *rdram)
     {
         refreshHdScreenState(rdram);
+        if (g_hdFrame.activeScreen != g_hdFrame.lastScreen)
+        {
+            g_hdFrame.lastScreen = g_hdFrame.activeScreen;
+            g_hdFrame.screenFrames = 0;
+        }
+        else if (g_hdFrame.activeScreen != edo_hd::ScreenId::None)
+        {
+            ++g_hdFrame.screenFrames;
+        }
+
+#ifdef EDO_HAS_PARALLEL_GS
+        auto &hdReg = edo_hd::AssetRegistry::instance();
+        if (hdReg.isDumpEnabled() && g_hdFrame.activeScreen != edo_hd::ScreenId::None &&
+            g_hdFrame.screenFrames == 45)
+        {
+            std::string key = edo_hd::screenIdName(g_hdFrame.activeScreen);
+            if (g_hdFrame.activeScreen == edo_hd::ScreenId::IntroLogo && g_hdFrame.splashStep >= 0)
+            {
+                key += "_" + std::to_string(g_hdFrame.splashStep);
+            }
+            if (hdReg.claimScreenDump(key))
+            {
+                std::vector<uint8_t> rgba;
+                uint32_t w = 0, h = 0;
+                if (edo_parallel_gs::copyLatestFrameRgba(rgba, w, h))
+                {
+                    const auto outPath = hdReg.dumpDir() / ("screen_" + key + ".png");
+                    if (ps2_runtime_save_rgba_png(outPath.string().c_str(),
+                                                  static_cast<int>(w), static_cast<int>(h), rgba.data()))
+                    {
+                        std::fprintf(stderr, "[edo:hd] dump tela salvo: %s (%ux%u)\n",
+                                     outPath.string().c_str(), w, h);
+                        std::fflush(stderr);
+                    }
+                }
+            }
+        }
+#endif
         const edo_hd::AssetOverride *active =
             g_hdFrame.hashOverride ? g_hdFrame.hashOverride : g_hdFrame.screenOverride;
         if (active && isWidescreenActive(rdram))
@@ -516,7 +562,9 @@ namespace
     void emitSprite2D_001d14d0(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
     {
         const uint32_t spriteAddr = getRegU32(ctx, 4);
-        if (spriteAddr == 0u || !isHudAnchorEnabled() || !isWidescreenActive(rdram))
+        auto &hdReg = edo_hd::AssetRegistry::instance();
+        const bool wsActive = isHudAnchorEnabled() && isWidescreenActive(rdram);
+        if (spriteAddr == 0u || (!wsActive && !hdReg.isDumpEnabled() && !hdReg.isLogHashesEnabled()))
         {
             FUN_001d14d0_0x1d14d0(rdram, ctx, runtime);
             return;
@@ -573,9 +621,8 @@ namespace
         const float spanY = bottom - top;
 
         // Sistema de override 16:9 HD por hash de textura VRAM ou ID de tela (Issue #13).
-        auto &hdReg = edo_hd::AssetRegistry::instance();
         const bool isTextured = (flags & 0x1u) != 0u;
-        if (hdReg.hasAnyAssets() || hdReg.isLogHashesEnabled())
+        if (hdReg.hasAnyAssets() || hdReg.isLogHashesEnabled() || hdReg.isDumpEnabled())
         {
             if (isTextured)
             {
@@ -590,13 +637,43 @@ namespace
                                             texInfo.hash, tbp0, texInfo.width, texInfo.height,
                                             left, top, right, bottom);
                 }
-                if (const edo_hd::AssetOverride *hashOv = hdReg.findByHash(texInfo.hash))
+                if (hdReg.isDumpEnabled() && !gameplay && texInfo.hash != 0u &&
+                    spanX >= 96.0f && spanY >= 96.0f && hdReg.claimTextureDump(texInfo.hash))
                 {
-                    g_hdFrame.hashOverride = hashOv;
-                    return;
+                    std::vector<uint8_t> rgba;
+                    uint32_t tw = 0, th = 0;
+                    if (edo_parallel_gs::readTextureRgba(tex0, rgba, tw, th))
+                    {
+                        char fname[128];
+                        std::snprintf(fname, sizeof(fname), "tex_%016llx_%s_%ux%u.png",
+                                      static_cast<unsigned long long>(texInfo.hash),
+                                      edo_hd::screenIdName(g_hdFrame.activeScreen), tw, th);
+                        const auto outPath = hdReg.dumpDir() / fname;
+                        if (ps2_runtime_save_rgba_png(outPath.string().c_str(),
+                                                      static_cast<int>(tw), static_cast<int>(th), rgba.data()))
+                        {
+                            std::fprintf(stderr, "[edo:hd] dump tex salvo: %s (tbp0=0x%X rect=%.0f,%.0f-%.0f,%.0f)\n",
+                                         outPath.string().c_str(), tbp0, left, top, right, bottom);
+                            std::fflush(stderr);
+                        }
+                    }
+                }
+                if (wsActive)
+                {
+                    if (const edo_hd::AssetOverride *hashOv = hdReg.findByHash(texInfo.hash))
+                    {
+                        g_hdFrame.hashOverride = hashOv;
+                        return;
+                    }
                 }
 #endif
             }
+        }
+
+        if (!wsActive)
+        {
+            FUN_001d14d0_0x1d14d0(rdram, ctx, runtime);
+            return;
         }
 
         float anchorX = 256.0f;
@@ -1368,7 +1445,8 @@ namespace
 #ifdef EDO_HAS_PARALLEL_GS
         {
             const auto &hdReg = edo_hd::AssetRegistry::instance();
-            edo_parallel_gs::setTextureHashTracking(hdReg.hasAnyAssets() || hdReg.isLogHashesEnabled());
+            edo_parallel_gs::setTextureHashTracking(
+                hdReg.hasAnyAssets() || hdReg.isLogHashesEnabled() || hdReg.isDumpEnabled());
         }
 #endif
         ps2_runtime_set_presentation_mode(isWidescreenEnabled() ? kPresFull16x9 : kPresPillarboxBlack4x3);
