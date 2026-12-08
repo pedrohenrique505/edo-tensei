@@ -23,6 +23,7 @@
 #include <atomic>
 #include <cctype>
 #include <chrono>
+#include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -227,6 +228,141 @@ namespace
         {
             std::memcpy(screen2dPtr, &origX, sizeof(origX));
         }
+    }
+
+    bool isHudAnchorEnabled()
+    {
+        static const bool enabled = [] {
+            const char *v = std::getenv("EDO_HUD_ANCHOR");
+            return !(v && *v && *v == '0');
+        }();
+        return enabled;
+    }
+
+    struct ActiveRotatedSpriteAnchor
+    {
+        bool active = false;
+        float anchorX = 256.0f;
+    };
+    thread_local ActiveRotatedSpriteAnchor g_rotatedSpriteAnchor{};
+
+    // Escolhe a âncora horizontal (0 = esquerda, 256 = centro, 512 = direita)
+    // no espaço virtual 2D 512x384 do jogo. Retorna false para elementos
+    // fullscreen (fades, flashes, barras letterbox) que devem cobrir toda a tela.
+    bool selectHudAnchorX(float left, float right, float &outAnchorX)
+    {
+        const float span = right - left;
+        if (span >= 440.0f)
+        {
+            return false;
+        }
+        if (right <= 248.0f)
+        {
+            outAnchorX = 0.0f;
+            return true;
+        }
+        if (left >= 264.0f)
+        {
+            outAnchorX = 512.0f;
+            return true;
+        }
+        outAnchorX = 256.0f;
+        return true;
+    }
+
+    // 0x0010F1B0: projeta vértice 2D virtual (512x384) -> GS XYZ2 12.4 via cam+0x1C0.
+    // Quando chamado durante um sprite rotacionado (flags & 2) em cena 16:9,
+    // comprime o X pós-rotação em torno da âncora para evitar cisalhamento.
+    void projectSpriteVertex_0010f1b0(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
+    {
+        if (g_rotatedSpriteAnchor.active)
+        {
+            const uint32_t inAddr = getRegU32(ctx, 6);
+            if (uint8_t *inPtr = getMemPtr(rdram, inAddr))
+            {
+                float origX = 0.0f;
+                std::memcpy(&origX, inPtr, sizeof(origX));
+                const float adjX = g_rotatedSpriteAnchor.anchorX +
+                                   (origX - g_rotatedSpriteAnchor.anchorX) * kWidescreenXScale;
+                std::memcpy(inPtr, &adjX, sizeof(adjX));
+                FUN_0010f1b0_0x10f1b0(rdram, ctx, runtime);
+                std::memcpy(inPtr, &origX, sizeof(origX));
+                return;
+            }
+        }
+        FUN_0010f1b0_0x10f1b0(rdram, ctx, runtime);
+    }
+
+    // 0x001D14D0: emissor central de sprites 2D (HUD de batalha/aventura).
+    // Em 16:9 Hor+, comprime a largura dos sprites por 0.75 (proporção 1:1 sem esticar)
+    // e ancora elementos à esquerda, centro ou direita, preservando fades fullscreen.
+    void emitSprite2D_001d14d0(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
+    {
+        const uint32_t spriteAddr = getRegU32(ctx, 4);
+        if (spriteAddr == 0u || !isHudAnchorEnabled() || !isWidescreen3dScene(rdram))
+        {
+            FUN_001d14d0_0x1d14d0(rdram, ctx, runtime);
+            return;
+        }
+
+        uint8_t *spr = getMemPtr(rdram, spriteAddr);
+        if (!spr)
+        {
+            FUN_001d14d0_0x1d14d0(rdram, ctx, runtime);
+            return;
+        }
+
+        uint32_t flags = 0u;
+        float ox = 0.0f, px = 0.0f, w = 0.0f, h = 0.0f;
+        std::memcpy(&flags, spr + 0x04u, sizeof(flags));
+        std::memcpy(&ox, spr + 0x44u, sizeof(ox));
+        std::memcpy(&px, spr + 0x50u, sizeof(px));
+        std::memcpy(&w, spr + 0x58u, sizeof(w));
+        std::memcpy(&h, spr + 0x5Cu, sizeof(h));
+
+        if ((flags & 0x2u) != 0u)
+        {
+            // Sprite rotacionado: calcula âncora aproximada pela caixa envolvente em torno de px
+            // e aplica compressão X pós-rotação em FUN_0010f1b0.
+            const float radius = 0.5f * std::max(std::fabs(w), std::fabs(h));
+            float anchorX = 256.0f;
+            if (selectHudAnchorX(px - radius, px + radius, anchorX))
+            {
+                const ActiveRotatedSpriteAnchor prev = g_rotatedSpriteAnchor;
+                g_rotatedSpriteAnchor = {true, anchorX};
+                FUN_001d14d0_0x1d14d0(rdram, ctx, runtime);
+                g_rotatedSpriteAnchor = prev;
+                return;
+            }
+            FUN_001d14d0_0x1d14d0(rdram, ctx, runtime);
+            return;
+        }
+
+        const float x0 = px + ox;
+        const float x1 = x0 + w;
+        const float left = std::min(x0, x1);
+        const float right = std::max(x0, x1);
+        float anchorX = 256.0f;
+        if (!selectHudAnchorX(left, right, anchorX))
+        {
+            FUN_001d14d0_0x1d14d0(rdram, ctx, runtime);
+            return;
+        }
+
+        const float newX0 = anchorX + (x0 - anchorX) * kWidescreenXScale;
+        const float newOx = ox * kWidescreenXScale;
+        const float newPx = newX0 - newOx;
+        const float newW = w * kWidescreenXScale;
+
+        std::memcpy(spr + 0x44u, &newOx, sizeof(newOx));
+        std::memcpy(spr + 0x50u, &newPx, sizeof(newPx));
+        std::memcpy(spr + 0x58u, &newW, sizeof(newW));
+
+        FUN_001d14d0_0x1d14d0(rdram, ctx, runtime);
+
+        std::memcpy(spr + 0x44u, &ox, sizeof(ox));
+        std::memcpy(spr + 0x50u, &px, sizeof(px));
+        std::memcpy(spr + 0x58u, &w, sizeof(w));
     }
 
     // 0x0015F068: write(fd, buf, len) da libkernel para stdout/stderr -> redireciona para o host.
@@ -867,6 +1003,8 @@ namespace
         runtime.replaceFunction(0x00100270u, overlayActivateHook);
         runtime.replaceFunction(0x0010DD00u, renderCamBuildProjection_0010dd00);
         runtime.replaceFunction(0x0010E530u, renderCamUnproject_0010e530);
+        runtime.replaceFunction(0x0010F1B0u, projectSpriteVertex_0010f1b0);
+        runtime.replaceFunction(0x001D14D0u, emitSprite2D_001d14d0);
         runtime.replaceFunction(0x00108600u, [](uint8_t *r, R5900Context *c, PS2Runtime *rt) {
             updatePresentationMode(r);
             FUN_00108600_0x108600(r, c, rt);
@@ -1402,7 +1540,7 @@ namespace
                 const uint32_t a0 = getRegU32(c, 4);
                 const uint32_t a1 = getRegU32(c, 5);
                 const uint32_t a2 = getRegU32(c, 6);
-                FUN_0010f1b0_0x10f1b0(r, c, rt);
+                projectSpriteVertex_0010f1b0(r, c, rt);
                 if (log) {
                     const float *in = reinterpret_cast<const float *>(getConstMemPtr(r, a2));
                     const float *m = reinterpret_cast<const float *>(getConstMemPtr(r, a0 + 0x1c0u));
