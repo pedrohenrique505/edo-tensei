@@ -191,6 +191,7 @@ namespace
         int screenFrames = 0;
         const edo_hd::AssetOverride *screenOverride = nullptr;
         const edo_hd::AssetOverride *hashOverride = nullptr;
+        bool bgSuppressedThisFrame = false;
         int splashStep = -1;
         bool hasFade = false;
         uint8_t fadeR = 0;
@@ -216,13 +217,14 @@ namespace
         {
             return edo_hd::ScreenId::Title;
         }
-        if (isLanguageScreenActive(rdram))
-        {
-            return edo_hd::ScreenId::Language;
-        }
         if (gs == 2)
         {
             return edo_hd::ScreenId::IntroLogo;
+        }
+        // langObj (0x617EF0 - 0x210) só representa a tela de idioma antes do gameState >= 2.
+        if (gs < 2 && isLanguageScreenActive(rdram))
+        {
+            return edo_hd::ScreenId::Language;
         }
         return edo_hd::ScreenId::None;
     }
@@ -284,7 +286,7 @@ namespace
 #endif
         const edo_hd::AssetOverride *active =
             g_hdFrame.hashOverride ? g_hdFrame.hashOverride : g_hdFrame.screenOverride;
-        if (active && isWidescreenActive(rdram))
+        if (active && g_hdFrame.bgSuppressedThisFrame && isWidescreenActive(rdram))
         {
 #ifdef EDO_HAS_PARALLEL_GS
             edo_parallel_gs::setPreservePresentationAlpha(active->mode == edo_hd::LayerMode::Underlay);
@@ -305,6 +307,7 @@ namespace
             ps2_runtime_set_hd_override(nullptr, 0, 0, 0, 0, 0);
         }
         g_hdFrame.hashOverride = nullptr;
+        g_hdFrame.bgSuppressedThisFrame = false;
         g_hdFrame.hasFade = false;
         g_hdFrame.fadeR = g_hdFrame.fadeG = g_hdFrame.fadeB = g_hdFrame.fadeA = 0u;
     }
@@ -382,6 +385,7 @@ namespace
                 scaleMat4RowY(rdram, cam + 0xC0u, 0.0f, -10.0f);
                 compressMat4ColumnX(rdram, cam + 0x100u, 0.0f, -10000.0f);
                 scaleMat4RowY(rdram, cam + 0x100u, 0.0f, -10000.0f);
+                g_hdFrame.bgSuppressedThisFrame = true;
                 return;
             }
             float cy = 2048.0f;
@@ -663,6 +667,7 @@ namespace
                     if (const edo_hd::AssetOverride *hashOv = hdReg.findByHash(texInfo.hash))
                     {
                         g_hdFrame.hashOverride = hashOv;
+                        g_hdFrame.bgSuppressedThisFrame = true;
                         return;
                     }
                 }
@@ -717,6 +722,7 @@ namespace
                     if (mode == SpriteWideMode::ZoomCover ||
                         (mode == SpriteWideMode::None && spanX >= 440.0f && spanY >= 320.0f))
                     {
+                        g_hdFrame.bgSuppressedThisFrame = true;
                         return;
                     }
                 }
@@ -726,6 +732,7 @@ namespace
                                            ((left <= 2.0f && right < 380.0f) || (right >= 510.0f && left > 132.0f));
                     if (mode == SpriteWideMode::None || isEdgeArt)
                     {
+                        g_hdFrame.bgSuppressedThisFrame = true;
                         return;
                     }
                 }
@@ -734,6 +741,7 @@ namespace
                 {
                     if (mode == SpriteWideMode::None || (spanX >= 220.0f && spanY >= 180.0f))
                     {
+                        g_hdFrame.bgSuppressedThisFrame = true;
                         return;
                     }
                 }
