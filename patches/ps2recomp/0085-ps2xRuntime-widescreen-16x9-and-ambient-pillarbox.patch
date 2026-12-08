@@ -1,0 +1,233 @@
+diff --git a/ps2xRuntime/src/lib/ps2_runtime.cpp b/ps2xRuntime/src/lib/ps2_runtime.cpp
+--- a/ps2xRuntime/src/lib/ps2_runtime.cpp
++++ b/ps2xRuntime/src/lib/ps2_runtime.cpp
+@@ -51,9 +51,120 @@
+ static constexpr int HOST_WINDOW_WIDTH = 960;
+ static constexpr int HOST_WINDOW_HEIGHT = 544;
+ #else
+-static constexpr int HOST_WINDOW_WIDTH = FB_WIDTH;
+-static constexpr int HOST_WINDOW_HEIGHT = DEFAULT_DISPLAY_HEIGHT;
++static constexpr int HOST_WINDOW_WIDTH = 1280;
++static constexpr int HOST_WINDOW_HEIGHT = 720;
+ #endif
++
++namespace
++{
++    enum class EdoAspectSetting : int
++    {
++        Auto16x9 = 0,
++        Force4x3 = 1,
++        Stretch = 2,
++        Native = 3,
++    };
++
++    enum class EdoPresentationMode : int
++    {
++        Auto = 0,
++        Full16x9 = 1,
++        PillarboxAmbient4x3 = 2,
++        PillarboxBlack4x3 = 3,
++    };
++
++    std::atomic<int> g_ps2PresentationMode{static_cast<int>(EdoPresentationMode::PillarboxAmbient4x3)};
++
++    EdoAspectSetting resolveAspectSetting()
++    {
++        static const EdoAspectSetting setting = []() -> EdoAspectSetting
++        {
++            const char *env = std::getenv("EDO_ASPECT");
++            if (!env || !*env)
++            {
++                return EdoAspectSetting::Auto16x9;
++            }
++            if (std::strcmp(env, "4:3") == 0 || std::strcmp(env, "4x3") == 0)
++            {
++                return EdoAspectSetting::Force4x3;
++            }
++            if (std::strcmp(env, "stretch") == 0)
++            {
++                return EdoAspectSetting::Stretch;
++            }
++            if (std::strcmp(env, "native") == 0)
++            {
++                return EdoAspectSetting::Native;
++            }
++            return EdoAspectSetting::Auto16x9;
++        }();
++        return setting;
++    }
++
++    Rectangle fitAspectRect(float containerX, float containerY, float containerW, float containerH, float targetAspect)
++    {
++        if (containerW <= 0.0f || containerH <= 0.0f || targetAspect <= 0.0f)
++        {
++            return Rectangle{containerX, containerY, containerW, containerH};
++        }
++        const float containerAspect = containerW / containerH;
++        float dstW = containerW;
++        float dstH = containerH;
++        if (containerAspect > targetAspect)
++        {
++            dstW = containerH * targetAspect;
++        }
++        else
++        {
++            dstH = containerW / targetAspect;
++        }
++        return Rectangle{
++            containerX + (containerW - dstW) * 0.5f,
++            containerY + (containerH - dstH) * 0.5f,
++            dstW,
++            dstH};
++    }
++
++    constexpr const char *kAmbientSidebarFragShader = R"GLSL(
++#version 330
++in vec2 fragTexCoord;
++in vec4 fragColor;
++uniform sampler2D texture0;
++uniform vec4 colDiffuse;
++uniform vec2 uTexelSize;
++out vec4 finalColor;
++void main()
++{
++    vec2 t = uTexelSize;
++    vec4 sum = texture(texture0, fragTexCoord) * 0.16;
++    sum += texture(texture0, clamp(fragTexCoord + vec2(-3.0, -2.0) * t, 0.002, 0.998)) * 0.07;
++    sum += texture(texture0, clamp(fragTexCoord + vec2( 3.0, -2.0) * t, 0.002, 0.998)) * 0.07;
++    sum += texture(texture0, clamp(fragTexCoord + vec2(-3.0,  2.0) * t, 0.002, 0.998)) * 0.07;
++    sum += texture(texture0, clamp(fragTexCoord + vec2( 3.0,  2.0) * t, 0.002, 0.998)) * 0.07;
++    sum += texture(texture0, clamp(fragTexCoord + vec2(-6.0,  0.0) * t, 0.002, 0.998)) * 0.09;
++    sum += texture(texture0, clamp(fragTexCoord + vec2( 6.0,  0.0) * t, 0.002, 0.998)) * 0.09;
++    sum += texture(texture0, clamp(fragTexCoord + vec2( 0.0, -5.0) * t, 0.002, 0.998)) * 0.09;
++    sum += texture(texture0, clamp(fragTexCoord + vec2( 0.0,  5.0) * t, 0.002, 0.998)) * 0.09;
++    sum += texture(texture0, clamp(fragTexCoord + vec2(-9.0, -5.0) * t, 0.002, 0.998)) * 0.05;
++    sum += texture(texture0, clamp(fragTexCoord + vec2( 9.0, -5.0) * t, 0.002, 0.998)) * 0.05;
++    sum += texture(texture0, clamp(fragTexCoord + vec2(-9.0,  5.0) * t, 0.002, 0.998)) * 0.05;
++    sum += texture(texture0, clamp(fragTexCoord + vec2( 9.0,  5.0) * t, 0.002, 0.998)) * 0.05;
++    float luma = dot(sum.rgb, vec3(0.299, 0.587, 0.114));
++    vec3 muted = mix(vec3(luma), sum.rgb, 0.72) * 0.34;
++    finalColor = vec4(muted, 1.0) * fragColor * colDiffuse;
++}
++)GLSL";
++}
++
++extern "C" void ps2_runtime_set_presentation_mode(int mode)
++{
++    g_ps2PresentationMode.store(mode, std::memory_order_relaxed);
++}
++
++extern "C" int ps2_runtime_get_aspect_setting()
++{
++    return static_cast<int>(resolveAspectSetting());
++}
+ struct ElfHeader
+ {
+     uint32_t magic;
+@@ -2427,6 +2538,12 @@
+     Image blank = GenImageColor(FB_WIDTH, FB_HEIGHT, BLANK);
+     Texture2D frameTex = LoadTextureFromImage(blank);
+     UnloadImage(blank);
++    SetTextureFilter(frameTex, TEXTURE_FILTER_BILINEAR);
++    SetTextureWrap(frameTex, TEXTURE_WRAP_CLAMP);
++
++    Shader ambientBlurShader = LoadShaderFromMemory(nullptr, kAmbientSidebarFragShader);
++    const bool ambientBlurReady = (ambientBlurShader.id != 0);
++    const int ambientTexelLoc = ambientBlurReady ? GetShaderLocation(ambientBlurShader, "uTexelSize") : -1;
+ 
+     std::atomic<bool> gameThreadFinished{false};
+ 
+@@ -2550,16 +2667,73 @@
+         const float srcHeight = static_cast<float>(std::max<uint32_t>(1u, presentHeight));
+         const float screenWidth = static_cast<float>(GetScreenWidth());
+         const float screenHeight = static_cast<float>(GetScreenHeight());
+-        const float scale = std::min(screenWidth / srcWidth, screenHeight / srcHeight);
+-        const float dstWidth = srcWidth * scale;
+-        const float dstHeight = srcHeight * scale;
+         const Rectangle srcRect{0.0f, 0.0f, srcWidth, srcHeight};
+-        const Rectangle dstRect{
+-            (screenWidth - dstWidth) * 0.5f,
+-            (screenHeight - dstHeight) * 0.5f,
+-            dstWidth,
+-            dstHeight};
+-        DrawTexturePro(frameTex, srcRect, dstRect, Vector2{0.0f, 0.0f}, 0.0f, WHITE);
++
++        const EdoAspectSetting aspectSetting = resolveAspectSetting();
++        const EdoPresentationMode presMode =
++            static_cast<EdoPresentationMode>(g_ps2PresentationMode.load(std::memory_order_relaxed));
++
++        constexpr float kAspect16x9 = 16.0f / 9.0f;
++        constexpr float kAspect4x3 = 4.0f / 3.0f;
++
++        if (aspectSetting == EdoAspectSetting::Stretch)
++        {
++            const Rectangle dstRect{0.0f, 0.0f, screenWidth, screenHeight};
++            DrawTexturePro(frameTex, srcRect, dstRect, Vector2{0.0f, 0.0f}, 0.0f, WHITE);
++        }
++        else if (aspectSetting == EdoAspectSetting::Native)
++        {
++            const Rectangle dstRect = fitAspectRect(0.0f, 0.0f, screenWidth, screenHeight, srcWidth / srcHeight);
++            DrawTexturePro(frameTex, srcRect, dstRect, Vector2{0.0f, 0.0f}, 0.0f, WHITE);
++        }
++        else if (aspectSetting == EdoAspectSetting::Force4x3 ||
++                 presMode == EdoPresentationMode::PillarboxBlack4x3)
++        {
++            const Rectangle dstRect = fitAspectRect(0.0f, 0.0f, screenWidth, screenHeight, kAspect4x3);
++            DrawTexturePro(frameTex, srcRect, dstRect, Vector2{0.0f, 0.0f}, 0.0f, WHITE);
++        }
++        else if (presMode == EdoPresentationMode::PillarboxAmbient4x3)
++        {
++            const Rectangle outer16x9 = fitAspectRect(0.0f, 0.0f, screenWidth, screenHeight, kAspect16x9);
++            const Rectangle inner4x3 = fitAspectRect(outer16x9.x, outer16x9.y, outer16x9.width, outer16x9.height, kAspect4x3);
++
++            // Ambient blurred/darkened frame filling the 16:9 sidebars behind the 4:3 menu.
++            if (inner4x3.x > outer16x9.x + 1.0f)
++            {
++                if (ambientBlurReady)
++                {
++                    if (ambientTexelLoc >= 0)
++                    {
++                        const float texel[2] = {1.0f / static_cast<float>(std::max(1, frameTex.width)),
++                                                1.0f / static_cast<float>(std::max(1, frameTex.height))};
++                        SetShaderValue(ambientBlurShader, ambientTexelLoc, texel, SHADER_UNIFORM_VEC2);
++                    }
++                    BeginShaderMode(ambientBlurShader);
++                    DrawTexturePro(frameTex, srcRect, outer16x9, Vector2{0.0f, 0.0f}, 0.0f, WHITE);
++                    EndShaderMode();
++                }
++                else
++                {
++                    DrawTexturePro(frameTex, srcRect, outer16x9, Vector2{0.0f, 0.0f}, 0.0f, Color{64, 64, 72, 255});
++                }
++
++                // Subtle edge shadow separating the crisp 4:3 menu from the ambient sidebars.
++                constexpr float kShadowW = 10.0f;
++                DrawRectangleGradientH(static_cast<int>(inner4x3.x - kShadowW), static_cast<int>(inner4x3.y),
++                                       static_cast<int>(kShadowW), static_cast<int>(inner4x3.height),
++                                       Color{0, 0, 0, 0}, Color{0, 0, 0, 160});
++                DrawRectangleGradientH(static_cast<int>(inner4x3.x + inner4x3.width), static_cast<int>(inner4x3.y),
++                                       static_cast<int>(kShadowW), static_cast<int>(inner4x3.height),
++                                       Color{0, 0, 0, 160}, Color{0, 0, 0, 0});
++            }
++
++            DrawTexturePro(frameTex, srcRect, inner4x3, Vector2{0.0f, 0.0f}, 0.0f, WHITE);
++        }
++        else
++        {
++            const Rectangle dstRect = fitAspectRect(0.0f, 0.0f, screenWidth, screenHeight, kAspect16x9);
++            DrawTexturePro(frameTex, srcRect, dstRect, Vector2{0.0f, 0.0f}, 0.0f, WHITE);
++        }
+         if (m_debugUiInitialized && m_debugUiDrawCallback)
+         {
+             m_debugUiDrawCallback(*this, m_debugUiUserData);
+@@ -2585,6 +2759,10 @@
+         m_debugUiShutdownCallback(*this, m_debugUiUserData);
+         m_debugUiInitialized = false;
+     }
++    if (ambientBlurReady)
++    {
++        UnloadShader(ambientBlurShader);
++    }
+     UnloadTexture(frameTex);
+     CloseWindow();
+ 
