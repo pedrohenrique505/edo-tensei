@@ -29,6 +29,19 @@ Qualquer textura 2D estática do jogo pode ser substituída diretamente pelo has
 - `tex_<hash>_bg.png` — modo `Underlay` explícito.
 - `tex_<hash>_replace.png` — modo `Replace`: desenha apenas o PNG 16:9 em tela cheia com fades por cima.
 
+## Extraindo os assets originais (`EDO_HD_DUMP=1`)
+
+Para obter as texturas 2D originais decodificadas da VRAM do PS2 e referências de tela em 4:3 (prontas para upscaling e extensão para 16:9 HD):
+
+```bash
+EDO_ASPECT=4:3 EDO_HD_DUMP=1 ./tools/run_edo.sh
+```
+
+Os arquivos são salvos automaticamente em `assets/hd/_dump/` (ou em `$EDO_HD_DUMP_DIR`):
+
+- `tex_<hash>_<tela>_<LxA>.png` — textura 2D original decodificada (com CLUT e alpha do PS2). Para substituí-la, salve sua versão HD como `assets/hd/tex_<hash>.png`.
+- `screen_<tela>.png` — captura limpa de referência da tela inteira (ex.: `screen_language.png`, `screen_title.png`, `screen_intro_logo_0.png`) para montar `title_bg.png`, `language_bg.png`, etc.
+
 ## Descobrindo hashes de textura
 
 Execute o jogo com `EDO_HD_LOG_HASHES=1` para registrar no `stderr` cada textura 2D grande desenhada por tela:
@@ -48,6 +61,8 @@ Exemplo de saída:
 - `EDO_HD_ASSETS=0` — desativa todos os overrides HD (volta ao fallback padrão).
 - `EDO_HD_DIR=/caminho/para/pack` — adiciona um diretório prioritário para carregar artes 16:9 HD.
 - `EDO_HD_LOG_HASHES=1` — ativa o log de hashes de texturas 2D em `stderr`.
+- `EDO_HD_DUMP=1` — exporta texturas 2D originais e capturas de tela em PNG.
+- `EDO_HD_DUMP_DIR=/caminho` — diretório de saída do dump (padrão: `assets/hd/_dump/`).
 
 ## Como funciona a composição
 
