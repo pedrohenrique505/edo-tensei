@@ -127,14 +127,9 @@ namespace
         return menuObj != 0u;
     }
 
-    bool isWidescreenActive(const uint8_t *rdram)
-    {
-        return isWidescreenEnabled() && !isFmvPlaying(rdram);
-    }
-
     bool isGameplayScene(const uint8_t *rdram)
     {
-        if (isMainMenuActive(rdram))
+        if (!isWidescreenEnabled() || isFmvPlaying(rdram) || isMainMenuActive(rdram))
         {
             return false;
         }
@@ -145,12 +140,8 @@ namespace
 
     void updatePresentationMode(const uint8_t *rdram)
     {
-        if (!isWidescreenActive(rdram))
-        {
-            ps2_runtime_set_presentation_mode(kPresPillarboxBlack4x3);
-            return;
-        }
-        ps2_runtime_set_presentation_mode(kPresFull16x9);
+        ps2_runtime_set_presentation_mode(
+            isGameplayScene(rdram) ? kPresFull16x9 : kPresPillarboxBlack4x3);
     }
 
     void compressMat4ColumnX(uint8_t *rdram, uint32_t matAddr, float scaleX, float centerX)
@@ -181,7 +172,7 @@ namespace
         const uint32_t cam = getRegU32(ctx, 4);
         FUN_0010dd00_0x10dd00(rdram, ctx, runtime);
         updatePresentationMode(rdram);
-        if (cam == 0u || !isWidescreenActive(rdram))
+        if (cam == 0u || !isGameplayScene(rdram))
         {
             return;
         }
@@ -207,7 +198,7 @@ namespace
     void renderCamUnproject_0010e530(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
     {
         const uint32_t screen2dAddr = getRegU32(ctx, 6);
-        uint8_t *screen2dPtr = (screen2dAddr != 0u && isWidescreenActive(rdram))
+        uint8_t *screen2dPtr = (screen2dAddr != 0u && isGameplayScene(rdram))
                                    ? getMemPtr(rdram, screen2dAddr)
                                    : nullptr;
         float origX = 0.0f;
@@ -300,13 +291,13 @@ namespace
     void emitSprite2D_001d14d0(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
     {
         const uint32_t spriteAddr = getRegU32(ctx, 4);
-        if (spriteAddr == 0u || !isHudAnchorEnabled() || !isWidescreenActive(rdram))
+        if (spriteAddr == 0u || !isHudAnchorEnabled() || !isGameplayScene(rdram))
         {
             FUN_001d14d0_0x1d14d0(rdram, ctx, runtime);
             return;
         }
 
-        const bool edgeAnchor = isGameplayScene(rdram);
+        constexpr bool edgeAnchor = true;
 
         uint8_t *spr = getMemPtr(rdram, spriteAddr);
         if (!spr)
@@ -1012,7 +1003,7 @@ namespace
             updatePresentationMode(r);
             FUN_00108600_0x108600(r, c, rt);
         });
-        ps2_runtime_set_presentation_mode(isWidescreenEnabled() ? kPresFull16x9 : kPresPillarboxBlack4x3);
+        ps2_runtime_set_presentation_mode(kPresPillarboxBlack4x3);
         runtime.replaceFunction(0x001007D0u, [](uint8_t *r, R5900Context *c, PS2Runtime *rt) {
             // FUN_001007d0 e o yield (RotateThreadReadyQueue(0x7d)) usado em busy-loops
             // pelas threads do player de FMV (.PSS). Contabilizar ~0.5 ms de ciclos EE
