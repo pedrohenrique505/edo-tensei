@@ -189,12 +189,31 @@ namespace
         std::memcpy(p, m, sizeof(m));
     }
 
+    void scaleMat4RowY(uint8_t *rdram, uint32_t matAddr, float scaleY, float centerY)
+    {
+        uint8_t *p = getMemPtr(rdram, matAddr);
+        if (!p)
+        {
+            return;
+        }
+        float m[16];
+        std::memcpy(m, p, sizeof(m));
+        const float bias = (1.0f - scaleY) * centerY;
+        for (int col = 0; col < 4; ++col)
+        {
+            m[col * 4 + 1] = scaleY * m[col * 4 + 1] + bias * m[col * 4 + 3];
+        }
+        std::memcpy(p, m, sizeof(m));
+    }
+
     // 0x0010DD00: renderCam_buildProjection(cam, viewMat, optionalParentMat).
     // Aplica widescreen 16:9 Hor+ comprimindo a coluna X das matrizes de projeção:
     //   cam+0x40  (mundo->tela, centro cam+0x26C)
     //   cam+0x140 (vista->tela, centro cam+0x26C)
     //   cam+0xC0  (mundo->clip NDC, centro 0)
     //   cam+0x100 (mundo->2D virtual 512px, centro cam+0x28C / 2)
+    // Na tela de título (gameState == 3), a arte é um plano 3D CCS 4:3; ampliamos Y por 4/3
+    // (Vert-/ZoomCover) para preencher 16:9 sem emendas laterais e mantendo proporção 1:1.
     void renderCamBuildProjection_0010dd00(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
     {
         const uint32_t cam = getRegU32(ctx, 4);
@@ -202,6 +221,25 @@ namespace
         updatePresentationMode(rdram);
         if (cam == 0u || !isWidescreenActive(rdram))
         {
+            return;
+        }
+        if (!isGameplayScene(rdram) && readGameState(rdram) == 3)
+        {
+            float cy = 2048.0f;
+            float h2d = 384.0f;
+            if (const uint8_t *p = getConstMemPtr(rdram, cam + 0x270u))
+            {
+                std::memcpy(&cy, p, sizeof(cy));
+            }
+            if (const uint8_t *p = getConstMemPtr(rdram, cam + 0x290u))
+            {
+                std::memcpy(&h2d, p, sizeof(h2d));
+            }
+            constexpr float kZoomY = 1.0f / kWidescreenXScale; // 4/3
+            scaleMat4RowY(rdram, cam + 0x40u, kZoomY, cy);
+            scaleMat4RowY(rdram, cam + 0x140u, kZoomY, cy);
+            scaleMat4RowY(rdram, cam + 0xC0u, kZoomY, 0.0f);
+            scaleMat4RowY(rdram, cam + 0x100u, kZoomY, h2d * 0.5f);
             return;
         }
         float cx = 2048.0f;
