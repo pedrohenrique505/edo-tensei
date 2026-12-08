@@ -10,6 +10,17 @@ class PS2Runtime;
 
 namespace edo_parallel_gs
 {
+struct VramTexInfo
+{
+    uint64_t hash = 0;
+    uint16_t width = 0;
+    uint16_t height = 0;
+    uint8_t psm = 0;
+};
+
 bool installIfRequested(PS2Runtime &runtime);
 bool saveLatestFramePPM(const char *path);
+void setTextureHashTracking(bool enabled);
+void setPreservePresentationAlpha(bool enabled);
+VramTexInfo lookupVramTexInfo(uint32_t tbp0);
 } // namespace edo_parallel_gs

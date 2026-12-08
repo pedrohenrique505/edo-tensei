@@ -13,6 +13,7 @@
 #include "device.hpp"
 #include "gs_interface.hpp"
 #include "thread_id.hpp"
+#include <array>
 #include <atomic>
 #include <chrono>
 #include <condition_variable>
@@ -27,6 +28,51 @@ extern std::atomic<bool> g_edoDiagBattleActive;
 namespace
 {
 constexpr uint32_t kVram = 4 * 1024 * 1024;
+constexpr size_t kVramBlocks = 16384; // 4 MB / 256 bytes por bloco (TBP0 14-bit)
+
+std::atomic<bool> g_texHashTracking{false};
+std::atomic<bool> g_preservePresentAlpha{false};
+std::array<std::atomic<uint64_t>, kVramBlocks> g_vramTexHash{};
+std::array<std::atomic<uint32_t>, kVramBlocks> g_vramTexMeta{};
+
+inline void recordVramTextureUpload(uint64_t bitbltbuf, uint64_t trxreg, uint64_t trxdir,
+                                    const uint8_t *data, uint32_t sizeBytes)
+{
+    if (!g_texHashTracking.load(std::memory_order_relaxed))
+        return;
+    if ((trxdir & 3u) != 0u || !data || sizeBytes < 64u)
+        return;
+    const uint32_t dbp = static_cast<uint32_t>((bitbltbuf >> 32) & 0x3FFFu);
+    const uint32_t dpsm = static_cast<uint32_t>((bitbltbuf >> 56) & 0x3Fu);
+    const uint32_t rrw = static_cast<uint32_t>(trxreg & 0xFFFu);
+    const uint32_t rrh = static_cast<uint32_t>((trxreg >> 32) & 0xFFFu);
+    if (rrw < 32u || rrh < 32u)
+        return;
+
+    // FNV-1a 64-bit determinístico sobre (dpsm, rrw, rrh) + payload da textura.
+    uint64_t h = 14695981039346656037ull;
+    auto mixByte = [&h](uint8_t b) {
+        h ^= b;
+        h *= 1099511628211ull;
+    };
+    mixByte(static_cast<uint8_t>(dpsm));
+    mixByte(static_cast<uint8_t>(rrw & 0xFFu));
+    mixByte(static_cast<uint8_t>((rrw >> 8) & 0xFFu));
+    mixByte(static_cast<uint8_t>(rrh & 0xFFu));
+    mixByte(static_cast<uint8_t>((rrh >> 8) & 0xFFu));
+    const uint32_t n = std::min<uint32_t>(sizeBytes, 512u * 1024u);
+    for (uint32_t i = 0; i < n; ++i)
+    {
+        h ^= data[i];
+        h *= 1099511628211ull;
+    }
+    if (h == 0u)
+        h = 1u;
+
+    const uint32_t meta = (rrw & 0xFFFu) | ((rrh & 0xFFFu) << 12) | ((dpsm & 0x3Fu) << 24);
+    g_vramTexMeta[dbp].store(meta, std::memory_order_relaxed);
+    g_vramTexHash[dbp].store(h, std::memory_order_release);
+}
 
 unsigned bitsPerPixel(unsigned psm)
 {
@@ -438,6 +484,8 @@ public:
                 }
                 const unsigned bpp = bitsPerPixel((regs[0] >> 56) & 63);
                 const uint64_t bits = (regs[2] & 0xfff) * ((regs[2] >> 32) & 0xfff) * bpp;
+                if (imageBytes > 0)
+                    recordVramTextureUpload(regs[0], regs[2], regs[3], data + off, imageBytes);
                 if ((regs[3] & 3) == 0 && bpp && bits % 64)
                 {
                     routed = true;
@@ -563,6 +611,7 @@ public:
             m_gpu.write_register(ParallelGS::RegisterAddr(0x50 + i), regs[i]);
         const unsigned bpp = bitsPerPixel((bitbltbuf >> 56) & 63);
         const uint64_t bits = (trxreg & 0xfff) * ((trxreg >> 32) & 0xfff) * bpp;
+        recordVramTextureUpload(bitbltbuf, trxreg, trxdir, data, sizeBytes);
         if ((trxdir & 3) == 0 && bpp && bits % 64)
         {
             cpuFallbackUpload(regs, data, sizeBytes);
@@ -992,6 +1041,7 @@ public:
         uint32_t targetW = (slot.internalWidth && slot.internalWidth < w)
                                ? slot.internalWidth : w;
         const bool isFirst = (m_stats.presentedFrames == 0);
+        const bool keepAlpha = g_preservePresentAlpha.load(std::memory_order_relaxed);
         uint64_t rgbSum = 0;
         uint32_t outW = w;
         if (w > 640u && dispW >= 256u && dispW <= 640u && dispMagh == 1u)
@@ -1008,7 +1058,7 @@ public:
                     dst[x * 4 + 0] = src[x * 4 + 0];
                     dst[x * 4 + 1] = src[x * 4 + 1];
                     dst[x * 4 + 2] = src[x * 4 + 2];
-                    dst[x * 4 + 3] = 0xff;
+                    dst[x * 4 + 3] = keepAlpha ? src[x * 4 + 3] : 0xff;
                 }
             }
             outW = dispW;
@@ -1029,10 +1079,13 @@ public:
                         const uint8_t r = static_cast<uint8_t>((uint32_t(p[0]) + p[4] + p[8] + p[12]) >> 2);
                         const uint8_t g = static_cast<uint8_t>((uint32_t(p[1]) + p[5] + p[9] + p[13]) >> 2);
                         const uint8_t b = static_cast<uint8_t>((uint32_t(p[2]) + p[6] + p[10] + p[14]) >> 2);
+                        const uint8_t a = keepAlpha
+                                              ? static_cast<uint8_t>((uint32_t(p[3]) + p[7] + p[11] + p[15]) >> 2)
+                                              : 0xff;
                         dst[x * 4 + 0] = r;
                         dst[x * 4 + 1] = g;
                         dst[x * 4 + 2] = b;
-                        dst[x * 4 + 3] = 0xff;
+                        dst[x * 4 + 3] = a;
                     }
                 }
             }
@@ -1041,19 +1094,21 @@ public:
                 for (uint32_t y = 0; y < h; y++)
                     for (uint32_t x = 0; x < targetW; x++)
                     {
-                        uint32_t r = 0, g = 0, b = 0;
+                        uint32_t r = 0, g = 0, b = 0, a = 0;
                         const uint8_t *p = rgba + (static_cast<size_t>(y) * w + x * factor) * 4;
                         for (uint32_t k = 0; k < factor; k++)
                         {
                             r += p[k * 4 + 0];
                             g += p[k * 4 + 1];
                             b += p[k * 4 + 2];
+                            if (keepAlpha)
+                                a += p[k * 4 + 3];
                         }
                         uint8_t *dst = m_presentScratch.data() + (static_cast<size_t>(y) * targetW + x) * 4;
                         dst[0] = static_cast<uint8_t>(r / factor);
                         dst[1] = static_cast<uint8_t>(g / factor);
                         dst[2] = static_cast<uint8_t>(b / factor);
-                        dst[3] = 0xff;
+                        dst[3] = keepAlpha ? static_cast<uint8_t>(a / factor) : 0xff;
                     }
             }
             outW = targetW;
@@ -1066,7 +1121,7 @@ public:
                 m_presentScratch[i + 0] = rgba[i + 0];
                 m_presentScratch[i + 1] = rgba[i + 1];
                 m_presentScratch[i + 2] = rgba[i + 2];
-                m_presentScratch[i + 3] = 0xff;
+                m_presentScratch[i + 3] = keepAlpha ? rgba[i + 3] : 0xff;
             }
             outW = w;
         }
@@ -1279,5 +1334,30 @@ bool installIfRequested(PS2Runtime &runtime)
 bool saveLatestFramePPM(const char *path)
 {
     return g_sink ? g_sink->saveLatestFramePPM(path) : false;
+}
+
+void setTextureHashTracking(bool enabled)
+{
+    g_texHashTracking.store(enabled, std::memory_order_relaxed);
+}
+
+void setPreservePresentationAlpha(bool enabled)
+{
+    g_preservePresentAlpha.store(enabled, std::memory_order_relaxed);
+}
+
+VramTexInfo lookupVramTexInfo(uint32_t tbp0)
+{
+    VramTexInfo info{};
+    const uint32_t idx = tbp0 & 0x3FFFu;
+    info.hash = g_vramTexHash[idx].load(std::memory_order_acquire);
+    if (info.hash != 0u)
+    {
+        const uint32_t meta = g_vramTexMeta[idx].load(std::memory_order_relaxed);
+        info.width = static_cast<uint16_t>(meta & 0xFFFu);
+        info.height = static_cast<uint16_t>((meta >> 12) & 0xFFFu);
+        info.psm = static_cast<uint8_t>((meta >> 24) & 0x3Fu);
+    }
+    return info;
 }
 } // namespace edo_parallel_gs
