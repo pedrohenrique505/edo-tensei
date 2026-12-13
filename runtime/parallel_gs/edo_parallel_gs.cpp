@@ -420,7 +420,6 @@ public:
                 const size_t totalQwords = static_cast<size_t>(nloop) * nreg;
                 size_t tagBlackRgbaqOffs[8];
                 uint32_t tagBlackRgbaqCount = 0;
-                bool tagHasTex0 = false;
                 auto handleFrameReg = [&](uint64_t fv) {
                     if (!g_preservePresentAlpha.load(std::memory_order_relaxed))
                         return;
@@ -454,16 +453,13 @@ public:
                     if (g_preservePresentAlpha.load(std::memory_order_relaxed))
                     {
                         uint32_t rgbaqMask = 0;
-                        bool packedHasTex0 = false;
                         for (uint32_t r = 0; r < nreg; ++r)
                         {
                             const uint32_t regId = (tagHi >> (r * 4)) & 0xf;
                             if (regId == 0x01)
                                 rgbaqMask |= (1u << r);
-                            else if (regId == 0x06 || regId == 0x07)
-                                packedHasTex0 = true;
                         }
-                        if (rgbaqMask && !packedHasTex0)
+                        if (rgbaqMask)
                         {
                             for (uint32_t loop = 0; loop < nloop && off + 16 <= sizeBytes; ++loop)
                             {
@@ -507,8 +503,6 @@ public:
                             regs[addr - 0x50] = load64(off);
                         else if (addr == 0x53 && !checkTrxDir(load64(off), off))
                             return;
-                        else if (addr == 0x06 || addr == 0x07)
-                            tagHasTex0 = true;
                         else if (addr == 0x01 && g_preservePresentAlpha.load(std::memory_order_relaxed))
                         {
                             const uint32_t rgba = static_cast<uint32_t>(load64(off) & 0xFFFFFFFFull);
@@ -538,8 +532,6 @@ public:
                                     regs[addr - 0x50] = load64(off);
                                 else if (addr == 0x53 && !checkTrxDir(load64(off), off))
                                     return;
-                                else if (addr == 0x06 || addr == 0x07)
-                                    tagHasTex0 = true;
                                 else if (addr == 0x01 && g_preservePresentAlpha.load(std::memory_order_relaxed))
                                 {
                                     const uint32_t rgba = static_cast<uint32_t>(load64(off) & 0xFFFFFFFFull);
@@ -554,9 +546,9 @@ public:
                         }
                     }
                 }
-                if (tagBlackRgbaqCount > 0u && !tagHasTex0)
+                if (tagBlackRgbaqCount > 0u)
                 {
-                    // Clear preto sem textura (RGBAQ = 0,0,0,0x80): zera o byte A (offset +3)
+                    // Clear preto (RGBAQ = 0,0,0,0x80): zera o byte A (offset +3)
                     // para manter o fundo vazio transparente (A=0) em vez de A=0x80.
                     for (uint32_t k = 0; k < tagBlackRgbaqCount; ++k)
                     {
@@ -573,14 +565,7 @@ public:
             else if (flg == 1)
             {
                 const uint32_t count = nloop * nreg;
-                bool reglistHasTex0 = false;
-                for (uint32_t r = 0; r < nreg; ++r)
-                {
-                    const uint32_t regId = (tagHi >> (r * 4)) & 0xf;
-                    if (regId == 0x06 || regId == 0x07)
-                        reglistHasTex0 = true;
-                }
-                const bool patchBlackRgbaq = !reglistHasTex0 && g_preservePresentAlpha.load(std::memory_order_relaxed);
+                const bool patchBlackRgbaq = g_preservePresentAlpha.load(std::memory_order_relaxed);
                 for (uint32_t loop = 0; loop < nloop && off + 8 <= sizeBytes; ++loop)
                 {
                     for (uint32_t r = 0; r < nreg && off + 8 <= sizeBytes; ++r, off += 8)
@@ -1055,10 +1040,6 @@ public:
             m_gpu.flush();
             if (g_preservePresentAlpha.load(std::memory_order_relaxed))
             {
-                // O blit final de scanout do jogo (FRAME_1 -> FRAME_2 com FBMSK=0xFF000000)
-                // descarta o canal alpha. Quando há underlay HD ativo, fazemos scanout direto
-                // do buffer de renderização FRAME_1 (ctx[0].frame.fbp), que preserva o alpha
-                // exato por pixel de todos os sprites 2D (inclusive contornos pretos).
                 const uint64_t f1 = m_gpu.get_register_state().ctx[0].frame.bits;
                 const uint64_t f1Fbp = f1 & 0x1FFull;
                 const uint64_t f1Fbw = (f1 >> 16) & 0x3Full;
