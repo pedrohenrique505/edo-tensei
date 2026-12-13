@@ -511,13 +511,13 @@ public:
                         }
                         else if (addr == 0x47 && g_preservePresentAlpha.load(std::memory_order_relaxed))
                         {
-                            // Em underlays HD, ativa alpha test (ATE=1, ATST=GREATER, AREF=0, AFAIL=KEEP)
+                            // Em underlays HD, ativa alpha test (ATE=1, ATST=6 GREATER, AREF=0, AFAIL=KEEP)
                             // quando ATE=0 para que pixels transparentes (A=0) de um sprite (ex.: caixa de
                             // ENGLISH) não sobrescrevam Ad=0 sobre o sprite de baixo (pincel bordô).
                             const uint64_t tv = load64(off);
                             if ((tv & 1ull) == 0ull)
                             {
-                                const uint64_t patched = (tv & ~0x3FFFull) | 0x0009ull;
+                                const uint64_t patched = (tv & ~0x3FFFull) | 0x000Dull;
                                 if (!patchedBuf)
                                 {
                                     m_hdPatchedGif.assign(data, data + sizeBytes);
@@ -561,7 +561,7 @@ public:
                                     const uint64_t tv = load64(off);
                                     if ((tv & 1ull) == 0ull)
                                     {
-                                        const uint64_t patched = (tv & ~0x3FFFull) | 0x0009ull;
+                                        const uint64_t patched = (tv & ~0x3FFFull) | 0x000Dull;
                                         if (!patchedBuf)
                                         {
                                             m_hdPatchedGif.assign(data, data + sizeBytes);
