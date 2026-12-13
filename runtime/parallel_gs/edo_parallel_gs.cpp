@@ -400,6 +400,8 @@ public:
             }
             return true;
         };
+        const uint8_t *gifSrc = data;
+        bool patchedBuf = false;
         while (off + 16 <= sizeBytes)
         {
             const size_t tagStart = off;
@@ -412,12 +414,41 @@ public:
             off += 16;
             if (flg == 0)
             {
-                bool unmaskFrameAfterTag = false;
-                uint64_t unmaskedFrameVal = 0;
                 const uint64_t regMask = (nreg == 16u) ? ~0ull : ((1ull << (nreg * 4u)) - 1ull);
                 const uint64_t adXor = (tagHi ^ 0xEEEEEEEEEEEEEEEEull) | ~regMask;
                 const bool hasAd = (((adXor - 0x1111111111111111ull) & ~adXor & 0x8888888888888888ull) != 0ull);
                 const size_t totalQwords = static_cast<size_t>(nloop) * nreg;
+                size_t tagBlackRgbaqOffs[8];
+                uint32_t tagBlackRgbaqCount = 0;
+                bool tagHasTex0 = false;
+                auto handleFrameReg = [&](uint64_t fv) {
+                    if (!g_preservePresentAlpha.load(std::memory_order_relaxed))
+                        return;
+                    if (m_lastHdClearLatch != m_stats.latches)
+                    {
+                        m_lastHdClearLatch = m_stats.latches;
+                        m_hdClearedFbpsCount = 0;
+                    }
+                    const uint32_t fbp = static_cast<uint32_t>(fv & 511u);
+                    bool alreadyCleared = false;
+                    for (uint32_t k = 0; k < m_hdClearedFbpsCount; ++k)
+                    {
+                        if (m_hdClearedFbps[k] == fbp)
+                        {
+                            alreadyCleared = true;
+                            break;
+                        }
+                    }
+                    if (!alreadyCleared && m_hdClearedFbpsCount < 4u)
+                    {
+                        m_hdClearedFbps[m_hdClearedFbpsCount++] = fbp;
+                        routed = true;
+                        if (tagStart > segStart)
+                            m_gpu.gif_transfer(1, gifSrc + segStart, tagStart - segStart);
+                        segStart = tagStart;
+                        clearBackbufferTransparent(fv);
+                    }
+                };
                 if (!hasAd)
                 {
                     const size_t payloadBytes = totalQwords * 16;
@@ -432,24 +463,16 @@ public:
                             regs[addr - 0x50] = load64(off);
                         else if (addr == 0x53 && !checkTrxDir(load64(off), off))
                             return;
-                        else if (addr == 0x4C && g_preservePresentAlpha.load(std::memory_order_relaxed))
+                        else if (addr == 0x06 || addr == 0x07)
+                            tagHasTex0 = true;
+                        else if (addr == 0x01 && g_preservePresentAlpha.load(std::memory_order_relaxed))
                         {
-                            const uint64_t fv = load64(off);
-                            if (m_lastHdClearLatch != m_stats.latches)
-                            {
-                                m_lastHdClearLatch = m_stats.latches;
-                                routed = true;
-                                if (tagStart > segStart)
-                                    m_gpu.gif_transfer(1, data + segStart, tagStart - segStart);
-                                segStart = tagStart;
-                                clearBackbufferTransparent(fv);
-                            }
-                            if ((fv >> 56) != 0u)
-                            {
-                                unmaskFrameAfterTag = true;
-                                unmaskedFrameVal = fv & ~(0xFFull << 56);
-                            }
+                            const uint32_t rgba = static_cast<uint32_t>(load64(off) & 0xFFFFFFFFull);
+                            if ((rgba & 0x00FFFFFFu) == 0u && (rgba >> 24) != 0u && tagBlackRgbaqCount < 8u)
+                                tagBlackRgbaqOffs[tagBlackRgbaqCount++] = off;
                         }
+                        else if (addr == 0x4C || addr == 0x4D)
+                            handleFrameReg(load64(off));
                         else if (addr == 0x22 && m_diagEnabled)
                             noteScanmsk(load64(off), data, sizeBytes, off, tagLo, tagHi);
                     }
@@ -471,37 +494,36 @@ public:
                                     regs[addr - 0x50] = load64(off);
                                 else if (addr == 0x53 && !checkTrxDir(load64(off), off))
                                     return;
-                                else if (addr == 0x4C && g_preservePresentAlpha.load(std::memory_order_relaxed))
+                                else if (addr == 0x06 || addr == 0x07)
+                                    tagHasTex0 = true;
+                                else if (addr == 0x01 && g_preservePresentAlpha.load(std::memory_order_relaxed))
                                 {
-                                    const uint64_t fv = load64(off);
-                                    if (m_lastHdClearLatch != m_stats.latches)
-                                    {
-                                        m_lastHdClearLatch = m_stats.latches;
-                                        routed = true;
-                                        if (tagStart > segStart)
-                                            m_gpu.gif_transfer(1, data + segStart, tagStart - segStart);
-                                        segStart = tagStart;
-                                        clearBackbufferTransparent(fv);
-                                    }
-                                    if ((fv >> 56) != 0u)
-                                    {
-                                        unmaskFrameAfterTag = true;
-                                        unmaskedFrameVal = fv & ~(0xFFull << 56);
-                                    }
+                                    const uint32_t rgba = static_cast<uint32_t>(load64(off) & 0xFFFFFFFFull);
+                                    if ((rgba & 0x00FFFFFFu) == 0u && (rgba >> 24) != 0u && tagBlackRgbaqCount < 8u)
+                                        tagBlackRgbaqOffs[tagBlackRgbaqCount++] = off;
                                 }
+                                else if (addr == 0x4C || addr == 0x4D)
+                                    handleFrameReg(load64(off));
                                 else if (addr == 0x22 && m_diagEnabled)
                                     noteScanmsk(load64(off), data, sizeBytes, off, tagLo, tagHi);
                             }
                         }
                     }
                 }
-                if (unmaskFrameAfterTag)
+                if (tagBlackRgbaqCount > 0u && !tagHasTex0)
                 {
-                    routed = true;
-                    if (off > segStart)
-                        m_gpu.gif_transfer(1, data + segStart, off - segStart);
-                    segStart = off;
-                    m_gpu.write_register(ParallelGS::RegisterAddr::FRAME_1, unmaskedFrameVal);
+                    // Clear preto sem textura (RGBAQ = 0,0,0,0x80): zera o byte A (offset +3)
+                    // para manter o fundo vazio transparente (A=0) em vez de A=0x80.
+                    for (uint32_t k = 0; k < tagBlackRgbaqCount; ++k)
+                    {
+                        if (!patchedBuf)
+                        {
+                            m_hdPatchedGif.assign(data, data + sizeBytes);
+                            gifSrc = m_hdPatchedGif.data();
+                            patchedBuf = true;
+                        }
+                        m_hdPatchedGif[tagBlackRgbaqOffs[k] + 3] = 0;
+                    }
                 }
             }
             else if (flg == 1)
@@ -565,9 +587,9 @@ public:
             }
         }
         if (!routed)
-            m_gpu.gif_transfer(1, data, sizeBytes);
+            m_gpu.gif_transfer(1, gifSrc, sizeBytes);
         else if (segStart < sizeBytes)
-            m_gpu.gif_transfer(1, data + segStart, sizeBytes - segStart);
+            m_gpu.gif_transfer(1, gifSrc + segStart, sizeBytes - segStart);
         m_stats.gifPackets++;
         if (timeThis)
             m_profGifNs.fetch_add(std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - t0).count(), std::memory_order_relaxed);
@@ -603,6 +625,8 @@ public:
             return;
         if (regAddr >= 0x50 && regAddr <= 0x53)
             m_xferRegs[regAddr - 0x50] = value;
+        else if ((regAddr == 0x4C || regAddr == 0x4D) && g_preservePresentAlpha.load(std::memory_order_relaxed))
+            value &= ~(0xFFull << 56);
         else if (regAddr == 0x22 && m_diagEnabled)
             noteScanmsk(value, nullptr, 0, 0, 0, 0);
         m_gpu.write_register(ParallelGS::RegisterAddr(regAddr), value);
@@ -835,7 +859,7 @@ public:
         auto *mapped = static_cast<uint8_t *>(m_gpu.map_vram_write(0, kVram));
         GSCpuBackend clear;
         clear.Initialize(mapped, kVram);
-        clear.ClearFramebuffer(c, rgba);
+        clear.ClearFramebuffer(c, g_preservePresentAlpha.load(std::memory_order_relaxed) ? 0x00000000u : rgba);
         m_gpu.end_vram_write(0, kVram);
     }
 
@@ -967,6 +991,27 @@ public:
             info.adapt_to_internal_horizontal_resolution = true;
             // The scanout samples VRAM and requires pending GS work to be submitted.
             m_gpu.flush();
+            if (g_preservePresentAlpha.load(std::memory_order_relaxed))
+            {
+                // O blit final de scanout do jogo (FRAME_1 -> FRAME_2 com FBMSK=0xFF000000)
+                // descarta o canal alpha. Quando há underlay HD ativo, fazemos scanout direto
+                // do buffer de renderização FRAME_1 (ctx[0].frame.fbp), que preserva o alpha
+                // exato por pixel de todos os sprites 2D (inclusive contornos pretos).
+                const uint64_t f1 = m_gpu.get_register_state().ctx[0].frame.bits;
+                const uint64_t f1Fbp = f1 & 0x1FFull;
+                const uint64_t f1Fbw = (f1 >> 16) & 0x3Full;
+                const uint64_t f1Psm = (f1 >> 24) & 0x3Full;
+                if (f1Fbw > 0u && f1Psm == 0u)
+                {
+                    auto redirectDispFb = [f1Fbp](uint64_t dfb) {
+                        return (dfb & ~0x1FFull) | f1Fbp;
+                    };
+                    const uint64_t dfb1 = redirectDispFb(priv.dispfb1);
+                    const uint64_t dfb2 = redirectDispFb(priv.dispfb2);
+                    std::memcpy(&p.dispfb1, &dfb1, 8);
+                    std::memcpy(&p.dispfb2, &dfb2, 8);
+                }
+            }
             auto scanout = m_gpu.vsync(info);
             if (m_diagEnabled && (m_stats.latches == 100 || m_stats.latches == 2800 || m_stats.latches == 3100 ||
                                   priv.smode2 != m_lastDiagSmode2 || priv.pmode != m_lastDiagPmode))
@@ -1470,6 +1515,9 @@ private:
     uint64_t m_lastDiagSmode2 = ~0ull, m_lastDiagPmode = ~0ull;
     uint64_t m_diagScanmskWrites = 0, m_diagLastScanmsk = 0;
     uint64_t m_lastHdClearLatch = ~0ull;
+    uint32_t m_hdClearedFbps[4] = {};
+    uint32_t m_hdClearedFbpsCount = 0;
+    std::vector<uint8_t> m_hdPatchedGif;
     bool m_asyncEnabled = true;
     std::mutex m_qMutex;
     std::condition_variable m_qCv;
