@@ -451,8 +451,52 @@ public:
                 };
                 if (!hasAd)
                 {
-                    const size_t payloadBytes = totalQwords * 16;
-                    off += (payloadBytes <= sizeBytes - off) ? payloadBytes : ((sizeBytes - off) & ~size_t(15));
+                    if (g_preservePresentAlpha.load(std::memory_order_relaxed))
+                    {
+                        uint32_t rgbaqMask = 0;
+                        bool packedHasTex0 = false;
+                        for (uint32_t r = 0; r < nreg; ++r)
+                        {
+                            const uint32_t regId = (tagHi >> (r * 4)) & 0xf;
+                            if (regId == 0x01)
+                                rgbaqMask |= (1u << r);
+                            else if (regId == 0x06 || regId == 0x07)
+                                packedHasTex0 = true;
+                        }
+                        if (rgbaqMask && !packedHasTex0)
+                        {
+                            for (uint32_t loop = 0; loop < nloop && off + 16 <= sizeBytes; ++loop)
+                            {
+                                for (uint32_t r = 0; r < nreg && off + 16 <= sizeBytes; ++r, off += 16)
+                                {
+                                    if ((rgbaqMask >> r) & 1u)
+                                    {
+                                        // PACKED RGBAQ: R em +0, G em +4, B em +8, A em +12.
+                                        if (data[off] == 0 && data[off + 4] == 0 && data[off + 8] == 0 && data[off + 12] != 0)
+                                        {
+                                            if (!patchedBuf)
+                                            {
+                                                m_hdPatchedGif.assign(data, data + sizeBytes);
+                                                gifSrc = m_hdPatchedGif.data();
+                                                patchedBuf = true;
+                                            }
+                                            m_hdPatchedGif[off + 12] = 0;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        else
+                        {
+                            const size_t payloadBytes = totalQwords * 16;
+                            off += (payloadBytes <= sizeBytes - off) ? payloadBytes : ((sizeBytes - off) & ~size_t(15));
+                        }
+                    }
+                    else
+                    {
+                        const size_t payloadBytes = totalQwords * 16;
+                        off += (payloadBytes <= sizeBytes - off) ? payloadBytes : ((sizeBytes - off) & ~size_t(15));
+                    }
                 }
                 else if (nreg == 1)
                 {
@@ -529,14 +573,32 @@ public:
             else if (flg == 1)
             {
                 const uint32_t count = nloop * nreg;
+                bool reglistHasTex0 = false;
+                for (uint32_t r = 0; r < nreg; ++r)
+                {
+                    const uint32_t regId = (tagHi >> (r * 4)) & 0xf;
+                    if (regId == 0x06 || regId == 0x07)
+                        reglistHasTex0 = true;
+                }
+                const bool patchBlackRgbaq = !reglistHasTex0 && g_preservePresentAlpha.load(std::memory_order_relaxed);
                 for (uint32_t loop = 0; loop < nloop && off + 8 <= sizeBytes; ++loop)
                 {
                     for (uint32_t r = 0; r < nreg && off + 8 <= sizeBytes; ++r, off += 8)
                     {
                         const uint32_t regId = (tagHi >> (r * 4)) & 0xf;
-                        if (regId == 0x0e && off + 8 <= sizeBytes)
+                        if (patchBlackRgbaq && regId == 0x01)
                         {
-                            // REGLIST A+D is invalid on PS2, ignore
+                            const uint32_t rgba = static_cast<uint32_t>(load64(off) & 0xFFFFFFFFull);
+                            if ((rgba & 0x00FFFFFFu) == 0u && (rgba >> 24) != 0u)
+                            {
+                                if (!patchedBuf)
+                                {
+                                    m_hdPatchedGif.assign(data, data + sizeBytes);
+                                    gifSrc = m_hdPatchedGif.data();
+                                    patchedBuf = true;
+                                }
+                                m_hdPatchedGif[off + 3] = 0;
+                            }
                         }
                     }
                 }
