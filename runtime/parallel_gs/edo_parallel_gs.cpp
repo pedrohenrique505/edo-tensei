@@ -412,6 +412,8 @@ public:
             off += 16;
             if (flg == 0)
             {
+                bool unmaskFrameAfterTag = false;
+                uint64_t unmaskedFrameVal = 0;
                 const uint64_t regMask = (nreg == 16u) ? ~0ull : ((1ull << (nreg * 4u)) - 1ull);
                 const uint64_t adXor = (tagHi ^ 0xEEEEEEEEEEEEEEEEull) | ~regMask;
                 const bool hasAd = (((adXor - 0x1111111111111111ull) & ~adXor & 0x8888888888888888ull) != 0ull);
@@ -430,15 +432,23 @@ public:
                             regs[addr - 0x50] = load64(off);
                         else if (addr == 0x53 && !checkTrxDir(load64(off), off))
                             return;
-                        else if (addr == 0x4C && g_preservePresentAlpha.load(std::memory_order_relaxed) &&
-                                 m_lastHdClearLatch != m_stats.latches)
+                        else if (addr == 0x4C && g_preservePresentAlpha.load(std::memory_order_relaxed))
                         {
-                            m_lastHdClearLatch = m_stats.latches;
-                            routed = true;
-                            if (tagStart > segStart)
-                                m_gpu.gif_transfer(1, data + segStart, tagStart - segStart);
-                            segStart = tagStart;
-                            clearBackbufferTransparent(load64(off));
+                            const uint64_t fv = load64(off);
+                            if (m_lastHdClearLatch != m_stats.latches)
+                            {
+                                m_lastHdClearLatch = m_stats.latches;
+                                routed = true;
+                                if (tagStart > segStart)
+                                    m_gpu.gif_transfer(1, data + segStart, tagStart - segStart);
+                                segStart = tagStart;
+                                clearBackbufferTransparent(fv);
+                            }
+                            if ((fv >> 56) != 0u)
+                            {
+                                unmaskFrameAfterTag = true;
+                                unmaskedFrameVal = fv & ~(0xFFull << 56);
+                            }
                         }
                         else if (addr == 0x22 && m_diagEnabled)
                             noteScanmsk(load64(off), data, sizeBytes, off, tagLo, tagHi);
@@ -461,21 +471,37 @@ public:
                                     regs[addr - 0x50] = load64(off);
                                 else if (addr == 0x53 && !checkTrxDir(load64(off), off))
                                     return;
-                                else if (addr == 0x4C && g_preservePresentAlpha.load(std::memory_order_relaxed) &&
-                                         m_lastHdClearLatch != m_stats.latches)
+                                else if (addr == 0x4C && g_preservePresentAlpha.load(std::memory_order_relaxed))
                                 {
-                                    m_lastHdClearLatch = m_stats.latches;
-                                    routed = true;
-                                    if (tagStart > segStart)
-                                        m_gpu.gif_transfer(1, data + segStart, tagStart - segStart);
-                                    segStart = tagStart;
-                                    clearBackbufferTransparent(load64(off));
+                                    const uint64_t fv = load64(off);
+                                    if (m_lastHdClearLatch != m_stats.latches)
+                                    {
+                                        m_lastHdClearLatch = m_stats.latches;
+                                        routed = true;
+                                        if (tagStart > segStart)
+                                            m_gpu.gif_transfer(1, data + segStart, tagStart - segStart);
+                                        segStart = tagStart;
+                                        clearBackbufferTransparent(fv);
+                                    }
+                                    if ((fv >> 56) != 0u)
+                                    {
+                                        unmaskFrameAfterTag = true;
+                                        unmaskedFrameVal = fv & ~(0xFFull << 56);
+                                    }
                                 }
                                 else if (addr == 0x22 && m_diagEnabled)
                                     noteScanmsk(load64(off), data, sizeBytes, off, tagLo, tagHi);
                             }
                         }
                     }
+                }
+                if (unmaskFrameAfterTag)
+                {
+                    routed = true;
+                    if (off > segStart)
+                        m_gpu.gif_transfer(1, data + segStart, off - segStart);
+                    segStart = off;
+                    m_gpu.write_register(ParallelGS::RegisterAddr::FRAME_1, unmaskedFrameVal);
                 }
             }
             else if (flg == 1)
