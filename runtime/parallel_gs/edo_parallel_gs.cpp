@@ -402,6 +402,7 @@ public:
         };
         while (off + 16 <= sizeBytes)
         {
+            const size_t tagStart = off;
             const uint64_t tagLo = load64(off), tagHi = load64(off + 8);
             const uint32_t nloop = tagLo & 0x7fff;
             const unsigned flg = (tagLo >> 58) & 3;
@@ -434,10 +435,9 @@ public:
                         {
                             m_lastHdClearLatch = m_stats.latches;
                             routed = true;
-                            const size_t afterReg = off + 16;
-                            if (afterReg > segStart)
-                                m_gpu.gif_transfer(1, data + segStart, afterReg - segStart);
-                            segStart = afterReg;
+                            if (tagStart > segStart)
+                                m_gpu.gif_transfer(1, data + segStart, tagStart - segStart);
+                            segStart = tagStart;
                             clearBackbufferTransparent(load64(off));
                         }
                         else if (addr == 0x22 && m_diagEnabled)
@@ -466,10 +466,9 @@ public:
                                 {
                                     m_lastHdClearLatch = m_stats.latches;
                                     routed = true;
-                                    const size_t afterReg = off + 16;
-                                    if (afterReg > segStart)
-                                        m_gpu.gif_transfer(1, data + segStart, afterReg - segStart);
-                                    segStart = afterReg;
+                                    if (tagStart > segStart)
+                                        m_gpu.gif_transfer(1, data + segStart, tagStart - segStart);
+                                    segStart = tagStart;
                                     clearBackbufferTransparent(load64(off));
                                 }
                                 else if (addr == 0x22 && m_diagEnabled)
@@ -498,7 +497,6 @@ public:
             }
             else
             {
-                const size_t tagStart = off - 16;
                 uint32_t imageBytes = nloop * 16;
                 const bool truncatedImage = (off + imageBytes > sizeBytes);
                 if (truncatedImage)
@@ -773,15 +771,17 @@ public:
         c.frame.fbw = (frameReg >> 16) & 63u;
         c.frame.psm = (frameReg >> 24) & 63u;
         c.frame.fbmsk = 0u;
-        if (c.frame.fbw == 0u)
+        if (c.frame.fbw == 0u || (c.frame.psm != 0u && c.frame.psm != 1u && c.frame.psm != 2u && c.frame.psm != 10u))
             return;
         c.scissor.x0 = 0;
-        c.scissor.x1 = static_cast<int32_t>(c.frame.fbw * 64u) - 1;
+        c.scissor.x1 = std::min<int32_t>(static_cast<int32_t>(c.frame.fbw * 64u) - 1, 639);
         c.scissor.y0 = 0;
         c.scissor.y1 = 511;
         c.fba = 0u;
         m_gpu.flush();
         auto *mapped = static_cast<uint8_t *>(m_gpu.map_vram_write(0, kVram));
+        if (!mapped)
+            return;
         GSCpuBackend clear;
         clear.Initialize(mapped, kVram);
         clear.ClearFramebuffer(c, 0x00000000u);
