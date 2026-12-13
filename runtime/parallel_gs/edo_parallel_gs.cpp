@@ -509,6 +509,24 @@ public:
                             if ((rgba & 0x00FFFFFFu) == 0u && (rgba >> 24) != 0u && tagBlackRgbaqCount < 8u)
                                 tagBlackRgbaqOffs[tagBlackRgbaqCount++] = off;
                         }
+                        else if (addr == 0x47 && g_preservePresentAlpha.load(std::memory_order_relaxed))
+                        {
+                            // Em underlays HD, ativa alpha test (ATE=1, ATST=GREATER, AREF=0, AFAIL=KEEP)
+                            // quando ATE=0 para que pixels transparentes (A=0) de um sprite (ex.: caixa de
+                            // ENGLISH) não sobrescrevam Ad=0 sobre o sprite de baixo (pincel bordô).
+                            const uint64_t tv = load64(off);
+                            if ((tv & 1ull) == 0ull)
+                            {
+                                const uint64_t patched = (tv & ~0x3FFFull) | 0x0009ull;
+                                if (!patchedBuf)
+                                {
+                                    m_hdPatchedGif.assign(data, data + sizeBytes);
+                                    gifSrc = m_hdPatchedGif.data();
+                                    patchedBuf = true;
+                                }
+                                std::memcpy(m_hdPatchedGif.data() + off, &patched, 8);
+                            }
+                        }
                         else if (addr == 0x4C || addr == 0x4D)
                             handleFrameReg(load64(off));
                         else if (addr == 0x22 && m_diagEnabled)
@@ -537,6 +555,21 @@ public:
                                     const uint32_t rgba = static_cast<uint32_t>(load64(off) & 0xFFFFFFFFull);
                                     if ((rgba & 0x00FFFFFFu) == 0u && (rgba >> 24) != 0u && tagBlackRgbaqCount < 8u)
                                         tagBlackRgbaqOffs[tagBlackRgbaqCount++] = off;
+                                }
+                                else if (addr == 0x47 && g_preservePresentAlpha.load(std::memory_order_relaxed))
+                                {
+                                    const uint64_t tv = load64(off);
+                                    if ((tv & 1ull) == 0ull)
+                                    {
+                                        const uint64_t patched = (tv & ~0x3FFFull) | 0x0009ull;
+                                        if (!patchedBuf)
+                                        {
+                                            m_hdPatchedGif.assign(data, data + sizeBytes);
+                                            gifSrc = m_hdPatchedGif.data();
+                                            patchedBuf = true;
+                                        }
+                                        std::memcpy(m_hdPatchedGif.data() + off, &patched, 8);
+                                    }
                                 }
                                 else if (addr == 0x4C || addr == 0x4D)
                                     handleFrameReg(load64(off));
@@ -1053,6 +1086,8 @@ public:
                     const uint64_t dfb2 = redirectDispFb(priv.dispfb2);
                     std::memcpy(&p.dispfb1, &dfb1, 8);
                     std::memcpy(&p.dispfb2, &dfb2, 8);
+                    // FRAME_1 é progressivo: fixa phase=0 para eliminar o jitter/piscar de 1 linha.
+                    info.phase = 0;
                 }
             }
             auto scanout = m_gpu.vsync(info);
