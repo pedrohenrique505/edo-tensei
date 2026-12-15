@@ -8,13 +8,11 @@
 #include "edo_parallel_gs.h"
 #include "ps2_runtime.h"
 #include "runtime/gs/gs_cpu_backend.h"
-#include "runtime/gs/ps2_gs_memory.h"
 #include "runtime/ps2_memory.h"
 #include "context.hpp"
 #include "device.hpp"
 #include "gs_interface.hpp"
 #include "thread_id.hpp"
-#include <array>
 #include <atomic>
 #include <chrono>
 #include <condition_variable>
@@ -29,51 +27,6 @@ extern std::atomic<bool> g_edoDiagBattleActive;
 namespace
 {
 constexpr uint32_t kVram = 4 * 1024 * 1024;
-constexpr size_t kVramBlocks = 16384; // 4 MB / 256 bytes por bloco (TBP0 14-bit)
-
-std::atomic<bool> g_texHashTracking{false};
-std::atomic<bool> g_preservePresentAlpha{false};
-std::array<std::atomic<uint64_t>, kVramBlocks> g_vramTexHash{};
-std::array<std::atomic<uint32_t>, kVramBlocks> g_vramTexMeta{};
-
-inline void recordVramTextureUpload(uint64_t bitbltbuf, uint64_t trxreg, uint64_t trxdir,
-                                    const uint8_t *data, uint32_t sizeBytes)
-{
-    if (!g_texHashTracking.load(std::memory_order_relaxed))
-        return;
-    if ((trxdir & 3u) != 0u || !data || sizeBytes < 64u)
-        return;
-    const uint32_t dbp = static_cast<uint32_t>((bitbltbuf >> 32) & 0x3FFFu);
-    const uint32_t dpsm = static_cast<uint32_t>((bitbltbuf >> 56) & 0x3Fu);
-    const uint32_t rrw = static_cast<uint32_t>(trxreg & 0xFFFu);
-    const uint32_t rrh = static_cast<uint32_t>((trxreg >> 32) & 0xFFFu);
-    if (rrw < 32u || rrh < 32u)
-        return;
-
-    // FNV-1a 64-bit determinístico sobre (dpsm, rrw, rrh) + payload da textura.
-    uint64_t h = 14695981039346656037ull;
-    auto mixByte = [&h](uint8_t b) {
-        h ^= b;
-        h *= 1099511628211ull;
-    };
-    mixByte(static_cast<uint8_t>(dpsm));
-    mixByte(static_cast<uint8_t>(rrw & 0xFFu));
-    mixByte(static_cast<uint8_t>((rrw >> 8) & 0xFFu));
-    mixByte(static_cast<uint8_t>(rrh & 0xFFu));
-    mixByte(static_cast<uint8_t>((rrh >> 8) & 0xFFu));
-    const uint32_t n = std::min<uint32_t>(sizeBytes, 512u * 1024u);
-    for (uint32_t i = 0; i < n; ++i)
-    {
-        h ^= data[i];
-        h *= 1099511628211ull;
-    }
-    if (h == 0u)
-        h = 1u;
-
-    const uint32_t meta = (rrw & 0xFFFu) | ((rrh & 0xFFFu) << 12) | ((dpsm & 0x3Fu) << 24);
-    g_vramTexMeta[dbp].store(meta, std::memory_order_relaxed);
-    g_vramTexHash[dbp].store(h, std::memory_order_release);
-}
 
 unsigned bitsPerPixel(unsigned psm)
 {
@@ -400,11 +353,8 @@ public:
             }
             return true;
         };
-        const uint8_t *gifSrc = data;
-        bool patchedBuf = false;
         while (off + 16 <= sizeBytes)
         {
-            const size_t tagStart = off;
             const uint64_t tagLo = load64(off), tagHi = load64(off + 8);
             const uint32_t nloop = tagLo & 0x7fff;
             const unsigned flg = (tagLo >> 58) & 3;
@@ -418,81 +368,10 @@ public:
                 const uint64_t adXor = (tagHi ^ 0xEEEEEEEEEEEEEEEEull) | ~regMask;
                 const bool hasAd = (((adXor - 0x1111111111111111ull) & ~adXor & 0x8888888888888888ull) != 0ull);
                 const size_t totalQwords = static_cast<size_t>(nloop) * nreg;
-                size_t tagBlackRgbaqOffs[8];
-                uint32_t tagBlackRgbaqCount = 0;
-                auto handleFrameReg = [&](uint64_t fv) {
-                    if (!g_preservePresentAlpha.load(std::memory_order_relaxed))
-                        return;
-                    if (m_lastHdClearLatch != m_stats.latches)
-                    {
-                        m_lastHdClearLatch = m_stats.latches;
-                        m_hdClearedFbpsCount = 0;
-                    }
-                    const uint32_t fbp = static_cast<uint32_t>(fv & 511u);
-                    bool alreadyCleared = false;
-                    for (uint32_t k = 0; k < m_hdClearedFbpsCount; ++k)
-                    {
-                        if (m_hdClearedFbps[k] == fbp)
-                        {
-                            alreadyCleared = true;
-                            break;
-                        }
-                    }
-                    if (!alreadyCleared && m_hdClearedFbpsCount < 4u)
-                    {
-                        m_hdClearedFbps[m_hdClearedFbpsCount++] = fbp;
-                        routed = true;
-                        if (tagStart > segStart)
-                            m_gpu.gif_transfer(1, gifSrc + segStart, tagStart - segStart);
-                        segStart = tagStart;
-                        clearBackbufferTransparent(fv);
-                    }
-                };
                 if (!hasAd)
                 {
-                    if (g_preservePresentAlpha.load(std::memory_order_relaxed))
-                    {
-                        uint32_t rgbaqMask = 0;
-                        for (uint32_t r = 0; r < nreg; ++r)
-                        {
-                            const uint32_t regId = (tagHi >> (r * 4)) & 0xf;
-                            if (regId == 0x01)
-                                rgbaqMask |= (1u << r);
-                        }
-                        if (rgbaqMask)
-                        {
-                            for (uint32_t loop = 0; loop < nloop && off + 16 <= sizeBytes; ++loop)
-                            {
-                                for (uint32_t r = 0; r < nreg && off + 16 <= sizeBytes; ++r, off += 16)
-                                {
-                                    if ((rgbaqMask >> r) & 1u)
-                                    {
-                                        // PACKED RGBAQ: R em +0, G em +4, B em +8, A em +12.
-                                        if (data[off] == 0 && data[off + 4] == 0 && data[off + 8] == 0 && data[off + 12] != 0)
-                                        {
-                                            if (!patchedBuf)
-                                            {
-                                                m_hdPatchedGif.assign(data, data + sizeBytes);
-                                                gifSrc = m_hdPatchedGif.data();
-                                                patchedBuf = true;
-                                            }
-                                            m_hdPatchedGif[off + 12] = 0;
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                        else
-                        {
-                            const size_t payloadBytes = totalQwords * 16;
-                            off += (payloadBytes <= sizeBytes - off) ? payloadBytes : ((sizeBytes - off) & ~size_t(15));
-                        }
-                    }
-                    else
-                    {
-                        const size_t payloadBytes = totalQwords * 16;
-                        off += (payloadBytes <= sizeBytes - off) ? payloadBytes : ((sizeBytes - off) & ~size_t(15));
-                    }
+                    const size_t payloadBytes = totalQwords * 16;
+                    off += (payloadBytes <= sizeBytes - off) ? payloadBytes : ((sizeBytes - off) & ~size_t(15));
                 }
                 else if (nreg == 1)
                 {
@@ -503,32 +382,6 @@ public:
                             regs[addr - 0x50] = load64(off);
                         else if (addr == 0x53 && !checkTrxDir(load64(off), off))
                             return;
-                        else if (addr == 0x01 && g_preservePresentAlpha.load(std::memory_order_relaxed))
-                        {
-                            const uint32_t rgba = static_cast<uint32_t>(load64(off) & 0xFFFFFFFFull);
-                            if ((rgba & 0x00FFFFFFu) == 0u && (rgba >> 24) != 0u && tagBlackRgbaqCount < 8u)
-                                tagBlackRgbaqOffs[tagBlackRgbaqCount++] = off;
-                        }
-                        else if (addr == 0x47 && g_preservePresentAlpha.load(std::memory_order_relaxed))
-                        {
-                            // Em underlays HD, ativa alpha test (ATE=1, ATST=6 GREATER, AREF=0, AFAIL=KEEP)
-                            // quando ATE=0 para que pixels transparentes (A=0) de um sprite (ex.: caixa de
-                            // ENGLISH) não sobrescrevam Ad=0 sobre o sprite de baixo (pincel bordô).
-                            const uint64_t tv = load64(off);
-                            if ((tv & 1ull) == 0ull)
-                            {
-                                const uint64_t patched = (tv & ~0x3FFFull) | 0x000Dull;
-                                if (!patchedBuf)
-                                {
-                                    m_hdPatchedGif.assign(data, data + sizeBytes);
-                                    gifSrc = m_hdPatchedGif.data();
-                                    patchedBuf = true;
-                                }
-                                std::memcpy(m_hdPatchedGif.data() + off, &patched, 8);
-                            }
-                        }
-                        else if (addr == 0x4C || addr == 0x4D)
-                            handleFrameReg(load64(off));
                         else if (addr == 0x22 && m_diagEnabled)
                             noteScanmsk(load64(off), data, sizeBytes, off, tagLo, tagHi);
                     }
@@ -550,73 +403,24 @@ public:
                                     regs[addr - 0x50] = load64(off);
                                 else if (addr == 0x53 && !checkTrxDir(load64(off), off))
                                     return;
-                                else if (addr == 0x01 && g_preservePresentAlpha.load(std::memory_order_relaxed))
-                                {
-                                    const uint32_t rgba = static_cast<uint32_t>(load64(off) & 0xFFFFFFFFull);
-                                    if ((rgba & 0x00FFFFFFu) == 0u && (rgba >> 24) != 0u && tagBlackRgbaqCount < 8u)
-                                        tagBlackRgbaqOffs[tagBlackRgbaqCount++] = off;
-                                }
-                                else if (addr == 0x47 && g_preservePresentAlpha.load(std::memory_order_relaxed))
-                                {
-                                    const uint64_t tv = load64(off);
-                                    if ((tv & 1ull) == 0ull)
-                                    {
-                                        const uint64_t patched = (tv & ~0x3FFFull) | 0x000Dull;
-                                        if (!patchedBuf)
-                                        {
-                                            m_hdPatchedGif.assign(data, data + sizeBytes);
-                                            gifSrc = m_hdPatchedGif.data();
-                                            patchedBuf = true;
-                                        }
-                                        std::memcpy(m_hdPatchedGif.data() + off, &patched, 8);
-                                    }
-                                }
-                                else if (addr == 0x4C || addr == 0x4D)
-                                    handleFrameReg(load64(off));
                                 else if (addr == 0x22 && m_diagEnabled)
                                     noteScanmsk(load64(off), data, sizeBytes, off, tagLo, tagHi);
                             }
                         }
                     }
                 }
-                if (tagBlackRgbaqCount > 0u)
-                {
-                    // Clear preto (RGBAQ = 0,0,0,0x80): zera o byte A (offset +3)
-                    // para manter o fundo vazio transparente (A=0) em vez de A=0x80.
-                    for (uint32_t k = 0; k < tagBlackRgbaqCount; ++k)
-                    {
-                        if (!patchedBuf)
-                        {
-                            m_hdPatchedGif.assign(data, data + sizeBytes);
-                            gifSrc = m_hdPatchedGif.data();
-                            patchedBuf = true;
-                        }
-                        m_hdPatchedGif[tagBlackRgbaqOffs[k] + 3] = 0;
-                    }
-                }
             }
             else if (flg == 1)
             {
                 const uint32_t count = nloop * nreg;
-                const bool patchBlackRgbaq = g_preservePresentAlpha.load(std::memory_order_relaxed);
                 for (uint32_t loop = 0; loop < nloop && off + 8 <= sizeBytes; ++loop)
                 {
                     for (uint32_t r = 0; r < nreg && off + 8 <= sizeBytes; ++r, off += 8)
                     {
                         const uint32_t regId = (tagHi >> (r * 4)) & 0xf;
-                        if (patchBlackRgbaq && regId == 0x01)
+                        if (regId == 0x0e && off + 8 <= sizeBytes)
                         {
-                            const uint32_t rgba = static_cast<uint32_t>(load64(off) & 0xFFFFFFFFull);
-                            if ((rgba & 0x00FFFFFFu) == 0u && (rgba >> 24) != 0u)
-                            {
-                                if (!patchedBuf)
-                                {
-                                    m_hdPatchedGif.assign(data, data + sizeBytes);
-                                    gifSrc = m_hdPatchedGif.data();
-                                    patchedBuf = true;
-                                }
-                                m_hdPatchedGif[off + 3] = 0;
-                            }
+                            // REGLIST A+D is invalid on PS2, ignore
                         }
                     }
                 }
@@ -625,6 +429,7 @@ public:
             }
             else
             {
+                const size_t tagStart = off - 16;
                 uint32_t imageBytes = nloop * 16;
                 const bool truncatedImage = (off + imageBytes > sizeBytes);
                 if (truncatedImage)
@@ -633,8 +438,6 @@ public:
                 }
                 const unsigned bpp = bitsPerPixel((regs[0] >> 56) & 63);
                 const uint64_t bits = (regs[2] & 0xfff) * ((regs[2] >> 32) & 0xfff) * bpp;
-                if (imageBytes > 0)
-                    recordVramTextureUpload(regs[0], regs[2], regs[3], data + off, imageBytes);
                 if ((regs[3] & 3) == 0 && bpp && bits % 64)
                 {
                     routed = true;
@@ -667,9 +470,9 @@ public:
             }
         }
         if (!routed)
-            m_gpu.gif_transfer(1, gifSrc, sizeBytes);
+            m_gpu.gif_transfer(1, data, sizeBytes);
         else if (segStart < sizeBytes)
-            m_gpu.gif_transfer(1, gifSrc + segStart, sizeBytes - segStart);
+            m_gpu.gif_transfer(1, data + segStart, sizeBytes - segStart);
         m_stats.gifPackets++;
         if (timeThis)
             m_profGifNs.fetch_add(std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - t0).count(), std::memory_order_relaxed);
@@ -705,8 +508,6 @@ public:
             return;
         if (regAddr >= 0x50 && regAddr <= 0x53)
             m_xferRegs[regAddr - 0x50] = value;
-        else if ((regAddr == 0x4C || regAddr == 0x4D) && g_preservePresentAlpha.load(std::memory_order_relaxed))
-            value &= ~(0xFFull << 56);
         else if (regAddr == 0x22 && m_diagEnabled)
             noteScanmsk(value, nullptr, 0, 0, 0, 0);
         m_gpu.write_register(ParallelGS::RegisterAddr(regAddr), value);
@@ -762,7 +563,6 @@ public:
             m_gpu.write_register(ParallelGS::RegisterAddr(0x50 + i), regs[i]);
         const unsigned bpp = bitsPerPixel((bitbltbuf >> 56) & 63);
         const uint64_t bits = (trxreg & 0xfff) * ((trxreg >> 32) & 0xfff) * bpp;
-        recordVramTextureUpload(bitbltbuf, trxreg, trxdir, data, sizeBytes);
         if ((trxdir & 3) == 0 && bpp && bits % 64)
         {
             cpuFallbackUpload(regs, data, sizeBytes);
@@ -894,30 +694,6 @@ public:
         m_qCv.notify_one();
     }
 
-    void clearBackbufferTransparent(uint64_t frameReg)
-    {
-        GSContext c{};
-        c.frame.fbp = frameReg & 511u;
-        c.frame.fbw = (frameReg >> 16) & 63u;
-        c.frame.psm = (frameReg >> 24) & 63u;
-        c.frame.fbmsk = 0u;
-        if (c.frame.fbw == 0u || (c.frame.psm != 0u && c.frame.psm != 1u && c.frame.psm != 2u && c.frame.psm != 10u))
-            return;
-        c.scissor.x0 = 0;
-        c.scissor.x1 = std::min<int32_t>(static_cast<int32_t>(c.frame.fbw * 64u) - 1, 639);
-        c.scissor.y0 = 0;
-        c.scissor.y1 = 511;
-        c.fba = 0u;
-        m_gpu.flush();
-        auto *mapped = static_cast<uint8_t *>(m_gpu.map_vram_write(0, kVram));
-        if (!mapped)
-            return;
-        GSCpuBackend clear;
-        clear.Initialize(mapped, kVram);
-        clear.ClearFramebuffer(c, 0x00000000u);
-        m_gpu.end_vram_write(0, kVram);
-    }
-
     void onClearImpl(uint32_t contextIndex, uint32_t rgba)
     {
         std::lock_guard<std::recursive_mutex> lock(m_mutex);
@@ -939,7 +715,7 @@ public:
         auto *mapped = static_cast<uint8_t *>(m_gpu.map_vram_write(0, kVram));
         GSCpuBackend clear;
         clear.Initialize(mapped, kVram);
-        clear.ClearFramebuffer(c, g_preservePresentAlpha.load(std::memory_order_relaxed) ? 0x00000000u : rgba);
+        clear.ClearFramebuffer(c, rgba);
         m_gpu.end_vram_write(0, kVram);
     }
 
@@ -1071,25 +847,6 @@ public:
             info.adapt_to_internal_horizontal_resolution = true;
             // The scanout samples VRAM and requires pending GS work to be submitted.
             m_gpu.flush();
-            if (g_preservePresentAlpha.load(std::memory_order_relaxed))
-            {
-                const uint64_t f1 = m_gpu.get_register_state().ctx[0].frame.bits;
-                const uint64_t f1Fbp = f1 & 0x1FFull;
-                const uint64_t f1Fbw = (f1 >> 16) & 0x3Full;
-                const uint64_t f1Psm = (f1 >> 24) & 0x3Full;
-                if (f1Fbw > 0u && f1Psm == 0u)
-                {
-                    auto redirectDispFb = [f1Fbp](uint64_t dfb) {
-                        return (dfb & ~0x1FFull) | f1Fbp;
-                    };
-                    const uint64_t dfb1 = redirectDispFb(priv.dispfb1);
-                    const uint64_t dfb2 = redirectDispFb(priv.dispfb2);
-                    std::memcpy(&p.dispfb1, &dfb1, 8);
-                    std::memcpy(&p.dispfb2, &dfb2, 8);
-                    // FRAME_1 é progressivo: fixa phase=0 para eliminar o jitter/piscar de 1 linha.
-                    info.phase = 0;
-                }
-            }
             auto scanout = m_gpu.vsync(info);
             if (m_diagEnabled && (m_stats.latches == 100 || m_stats.latches == 2800 || m_stats.latches == 3100 ||
                                   priv.smode2 != m_lastDiagSmode2 || priv.pmode != m_lastDiagPmode))
@@ -1235,7 +992,6 @@ public:
         uint32_t targetW = (slot.internalWidth && slot.internalWidth < w)
                                ? slot.internalWidth : w;
         const bool isFirst = (m_stats.presentedFrames == 0);
-        const bool keepAlpha = g_preservePresentAlpha.load(std::memory_order_relaxed);
         uint64_t rgbSum = 0;
         uint32_t outW = w;
         if (w > 640u && dispW >= 256u && dispW <= 640u && dispMagh == 1u)
@@ -1252,7 +1008,7 @@ public:
                     dst[x * 4 + 0] = src[x * 4 + 0];
                     dst[x * 4 + 1] = src[x * 4 + 1];
                     dst[x * 4 + 2] = src[x * 4 + 2];
-                    dst[x * 4 + 3] = keepAlpha ? src[x * 4 + 3] : 0xff;
+                    dst[x * 4 + 3] = 0xff;
                 }
             }
             outW = dispW;
@@ -1273,13 +1029,10 @@ public:
                         const uint8_t r = static_cast<uint8_t>((uint32_t(p[0]) + p[4] + p[8] + p[12]) >> 2);
                         const uint8_t g = static_cast<uint8_t>((uint32_t(p[1]) + p[5] + p[9] + p[13]) >> 2);
                         const uint8_t b = static_cast<uint8_t>((uint32_t(p[2]) + p[6] + p[10] + p[14]) >> 2);
-                        const uint8_t a = keepAlpha
-                                              ? static_cast<uint8_t>((uint32_t(p[3]) + p[7] + p[11] + p[15]) >> 2)
-                                              : 0xff;
                         dst[x * 4 + 0] = r;
                         dst[x * 4 + 1] = g;
                         dst[x * 4 + 2] = b;
-                        dst[x * 4 + 3] = a;
+                        dst[x * 4 + 3] = 0xff;
                     }
                 }
             }
@@ -1288,21 +1041,19 @@ public:
                 for (uint32_t y = 0; y < h; y++)
                     for (uint32_t x = 0; x < targetW; x++)
                     {
-                        uint32_t r = 0, g = 0, b = 0, a = 0;
+                        uint32_t r = 0, g = 0, b = 0;
                         const uint8_t *p = rgba + (static_cast<size_t>(y) * w + x * factor) * 4;
                         for (uint32_t k = 0; k < factor; k++)
                         {
                             r += p[k * 4 + 0];
                             g += p[k * 4 + 1];
                             b += p[k * 4 + 2];
-                            if (keepAlpha)
-                                a += p[k * 4 + 3];
                         }
                         uint8_t *dst = m_presentScratch.data() + (static_cast<size_t>(y) * targetW + x) * 4;
                         dst[0] = static_cast<uint8_t>(r / factor);
                         dst[1] = static_cast<uint8_t>(g / factor);
                         dst[2] = static_cast<uint8_t>(b / factor);
-                        dst[3] = keepAlpha ? static_cast<uint8_t>(a / factor) : 0xff;
+                        dst[3] = 0xff;
                     }
             }
             outW = targetW;
@@ -1315,7 +1066,7 @@ public:
                 m_presentScratch[i + 0] = rgba[i + 0];
                 m_presentScratch[i + 1] = rgba[i + 1];
                 m_presentScratch[i + 2] = rgba[i + 2];
-                m_presentScratch[i + 3] = keepAlpha ? rgba[i + 3] : 0xff;
+                m_presentScratch[i + 3] = 0xff;
             }
             outW = w;
         }
@@ -1425,128 +1176,6 @@ public:
         return true;
     }
 
-    bool copyLatestFrameRgba(std::vector<uint8_t> &outRgba, uint32_t &outW, uint32_t &outH)
-    {
-        std::lock_guard<std::mutex> plock(m_presentMutex);
-        if (m_presentFrame.empty() || m_presentWidth == 0 || m_presentHeight == 0)
-            return false;
-        outRgba = m_presentFrame;
-        outW = m_presentWidth;
-        outH = m_presentHeight;
-        return true;
-    }
-
-    bool readTextureRgba(uint64_t tex0, std::vector<uint8_t> &outRgba, uint32_t &outW, uint32_t &outH)
-    {
-        drainQueue();
-        std::lock_guard<std::recursive_mutex> lock(m_mutex);
-        if (!ensureInit())
-            return false;
-
-        const uint32_t tbp0 = static_cast<uint32_t>(tex0 & 0x3FFFu);
-        uint32_t tbw = static_cast<uint32_t>((tex0 >> 14) & 0x3Fu);
-        const uint32_t psm = static_cast<uint32_t>((tex0 >> 20) & 0x3Fu);
-        const uint32_t tw = static_cast<uint32_t>((tex0 >> 26) & 0xFu);
-        const uint32_t th = static_cast<uint32_t>((tex0 >> 30) & 0xFu);
-        const uint32_t cbp = static_cast<uint32_t>((tex0 >> 37) & 0x3FFFu);
-        const uint32_t cpsm = static_cast<uint32_t>((tex0 >> 51) & 0xFu);
-        const uint32_t csa = static_cast<uint32_t>((tex0 >> 56) & 0x1Fu);
-
-        const uint32_t w = 1u << std::min<uint32_t>(tw, 10u);
-        const uint32_t h = 1u << std::min<uint32_t>(th, 10u);
-        if (w == 0 || h == 0 || w > 1024u || h > 1024u)
-            return false;
-        if (tbw == 0)
-            tbw = std::max<uint32_t>(1u, w / 64u);
-
-        m_gpu.flush();
-        const auto *vramConst = static_cast<const uint8_t *>(m_gpu.map_vram_read(0, kVram));
-        if (!vramConst)
-            return false;
-        std::vector<uint8_t> vram(vramConst, vramConst + kVram);
-        uint8_t *vramPtr = vram.data();
-
-        auto decode16 = [](uint32_t c) -> uint32_t {
-            const uint32_t r = ((c >> 0) & 31u) << 3;
-            const uint32_t g = ((c >> 5) & 31u) << 3;
-            const uint32_t b = ((c >> 10) & 31u) << 3;
-            const uint32_t a = (c & 0x8000u) ? 255u : 0u;
-            return r | (g << 8) | (b << 16) | (a << 24);
-        };
-        auto scalePs2Alpha = [](uint32_t c) -> uint32_t {
-            const uint32_t a = std::min<uint32_t>(255u, ((c >> 24) & 0xFFu) * 2u);
-            return (c & 0x00FFFFFFu) | (a << 24);
-        };
-        auto readClutColor = [&](uint32_t idx, bool is8bit) -> uint32_t {
-            uint32_t cx = 0, cy = 0;
-            if (is8bit)
-            {
-                const uint32_t swiz = (idx & 0xE7u) | ((idx & 0x08u) << 1) | ((idx & 0x10u) >> 1);
-                cx = swiz & 15u;
-                cy = swiz >> 4;
-            }
-            else
-            {
-                cx = (idx & 7u) + ((csa & 1u) ? 8u : 0u);
-                cy = (idx >> 3) + (csa >> 1) * 2u;
-            }
-            if (cpsm == 2u)
-                return decode16(GSMem::ReadCT16(vramPtr, cbp, 1, cx, cy));
-            if (cpsm == 10u)
-                return decode16(GSMem::ReadCT16S(vramPtr, cbp, 1, cx, cy));
-            return scalePs2Alpha(GSMem::ReadCT32(vramPtr, cbp, 1, cx, cy));
-        };
-
-        outRgba.resize(static_cast<size_t>(w) * h * 4u);
-        for (uint32_t y = 0; y < h; ++y)
-        {
-            for (uint32_t x = 0; x < w; ++x)
-            {
-                uint32_t rgba = 0xFF000000u;
-                switch (psm)
-                {
-                case 0x00u:
-                    rgba = scalePs2Alpha(GSMem::ReadCT32(vramPtr, tbp0, tbw, x, y));
-                    break;
-                case 0x01u:
-                    rgba = (GSMem::ReadCT24(vramPtr, tbp0, tbw, x, y) & 0x00FFFFFFu) | 0xFF000000u;
-                    break;
-                case 0x02u:
-                    rgba = decode16(GSMem::ReadCT16(vramPtr, tbp0, tbw, x, y));
-                    break;
-                case 0x0Au:
-                    rgba = decode16(GSMem::ReadCT16S(vramPtr, tbp0, tbw, x, y));
-                    break;
-                case 0x13u:
-                    rgba = readClutColor(GSMem::ReadP8(vramPtr, tbp0, tbw, x, y) & 0xFFu, true);
-                    break;
-                case 0x1Bu:
-                    rgba = readClutColor(GSMem::ReadP8H(vramPtr, tbp0, tbw, x, y) & 0xFFu, true);
-                    break;
-                case 0x14u:
-                    rgba = readClutColor(GSMem::ReadP4(vramPtr, tbp0, tbw, x, y) & 0xFu, false);
-                    break;
-                case 0x24u:
-                    rgba = readClutColor(GSMem::ReadP4HL(vramPtr, tbp0, tbw, x, y) & 0xFu, false);
-                    break;
-                case 0x2Cu:
-                    rgba = readClutColor(GSMem::ReadP4HH(vramPtr, tbp0, tbw, x, y) & 0xFu, false);
-                    break;
-                default:
-                    return false;
-                }
-                const size_t dst = (static_cast<size_t>(y) * w + x) * 4u;
-                outRgba[dst + 0] = static_cast<uint8_t>(rgba & 0xFFu);
-                outRgba[dst + 1] = static_cast<uint8_t>((rgba >> 8) & 0xFFu);
-                outRgba[dst + 2] = static_cast<uint8_t>((rgba >> 16) & 0xFFu);
-                outRgba[dst + 3] = static_cast<uint8_t>((rgba >> 24) & 0xFFu);
-            }
-        }
-        outW = w;
-        outH = h;
-        return true;
-    }
-
     bool copyPresentationFrame(std::vector<uint8_t> &outPixels, uint32_t &outWidth,
                                uint32_t &outHeight) override
     {
@@ -1592,10 +1221,6 @@ private:
     std::atomic<uint64_t> m_profCopyNs{0};
     uint64_t m_lastDiagSmode2 = ~0ull, m_lastDiagPmode = ~0ull;
     uint64_t m_diagScanmskWrites = 0, m_diagLastScanmsk = 0;
-    uint64_t m_lastHdClearLatch = ~0ull;
-    uint32_t m_hdClearedFbps[4] = {};
-    uint32_t m_hdClearedFbpsCount = 0;
-    std::vector<uint8_t> m_hdPatchedGif;
     bool m_asyncEnabled = true;
     std::mutex m_qMutex;
     std::condition_variable m_qCv;
@@ -1654,40 +1279,5 @@ bool installIfRequested(PS2Runtime &runtime)
 bool saveLatestFramePPM(const char *path)
 {
     return g_sink ? g_sink->saveLatestFramePPM(path) : false;
-}
-
-bool copyLatestFrameRgba(std::vector<uint8_t> &outRgba, uint32_t &outW, uint32_t &outH)
-{
-    return g_sink ? g_sink->copyLatestFrameRgba(outRgba, outW, outH) : false;
-}
-
-bool readTextureRgba(uint64_t tex0, std::vector<uint8_t> &outRgba, uint32_t &outW, uint32_t &outH)
-{
-    return g_sink ? g_sink->readTextureRgba(tex0, outRgba, outW, outH) : false;
-}
-
-void setTextureHashTracking(bool enabled)
-{
-    g_texHashTracking.store(enabled, std::memory_order_relaxed);
-}
-
-void setPreservePresentationAlpha(bool enabled)
-{
-    g_preservePresentAlpha.store(enabled, std::memory_order_relaxed);
-}
-
-VramTexInfo lookupVramTexInfo(uint32_t tbp0)
-{
-    VramTexInfo info{};
-    const uint32_t idx = tbp0 & 0x3FFFu;
-    info.hash = g_vramTexHash[idx].load(std::memory_order_acquire);
-    if (info.hash != 0u)
-    {
-        const uint32_t meta = g_vramTexMeta[idx].load(std::memory_order_relaxed);
-        info.width = static_cast<uint16_t>(meta & 0xFFFu);
-        info.height = static_cast<uint16_t>((meta >> 12) & 0xFFFu);
-        info.psm = static_cast<uint8_t>((meta >> 24) & 0x3Fu);
-    }
-    return info;
 }
 } // namespace edo_parallel_gs
