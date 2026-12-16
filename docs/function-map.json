@@ -1,0 +1,88 @@
+{
+ "SLES_556.05": {
+  "functions": 64473,
+  "span": [
+   "0x00100008",
+   "0x003D56F8"
+  ],
+  "covered_bytes": 2925960,
+  "unlifted_functions": 55,
+  "truncated_functions": 0,
+  "mismatched_functions": 0,
+  "nonzero_gaps": [
+   {
+    "start": "0x00100220",
+    "end": "0x00100230",
+    "nonzero_words": 2
+   },
+   {
+    "start": "0x00122D14",
+    "end": "0x00122D30",
+    "nonzero_words": 5
+   },
+   {
+    "start": "0x0012DE24",
+    "end": "0x0012DE98",
+    "nonzero_words": 27
+   },
+   {
+    "start": "0x0012E3D4",
+    "end": "0x0012E480",
+    "nonzero_words": 35
+   },
+   {
+    "start": "0x001304FC",
+    "end": "0x00130548",
+    "nonzero_words": 16
+   },
+   {
+    "start": "0x0014D93C",
+    "end": "0x0014D990",
+    "nonzero_words": 19
+   },
+   {
+    "start": "0x0014F56C",
+    "end": "0x0014F578",
+    "nonzero_words": 2
+   },
+   {
+    "start": "0x0015F414",
+    "end": "0x0015F430",
+    "nonzero_words": 5
+   },
+   {
+    "start": "0x0015F554",
+    "end": "0x0015F570",
+    "nonzero_words": 5
+   },
+   {
+    "start": "0x00179924",
+    "end": "0x00179948",
+    "nonzero_words": 7
+   },
+   {
+    "start": "0x0017C91C",
+    "end": "0x0017C960",
+    "nonzero_words": 15
+   }
+  ]
+ },
+ "SLES_556.05.ctors": {
+  "functions": 20,
+  "span": [
+   "0x00100008",
+   "0x005E7204"
+  ],
+  "covered_bytes": 14208,
+  "unlifted_functions": 1,
+  "truncated_functions": 0,
+  "mismatched_functions": 0,
+  "nonzero_gaps": [
+   {
+    "start": "0x0010000C",
+    "end": "0x005E3A00",
+    "nonzero_words": 943544
+   }
+  ]
+ }
+}
