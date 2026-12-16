@@ -15,7 +15,10 @@ cmake --build external/PS2Recomp/out/build --target ps2_recomp ps2_analyzer
 tools/ghidra_export.sh
 external/PS2Recomp/out/build/ps2xRecomp/ps2_recomp ghidra/export/SLES_556.05.toml
 python3 tools/recomp_ctors.py
+tools/audit/generated_stamp.py write
 ```
+
+Nunca edite o código gerado à mão: `make check` compara a saída com `docs/generated-stamp.json`. Mudanças no código traduzido entram por patch no `PS2Recomp` ou por override verificado em `runtime/overrides/`.
 
 Abra `ghidra/headless/EdoTensei_pal.gpr` para inspecionar a análise usada pela recompilação. O CSV e o TOML ficam em `ghidra/export/`, e o C++ principal é gerado em `ghidra/export/output/`.
 
@@ -28,4 +31,4 @@ cmake --build build --target edo-tensei
 tools/run_edo.sh
 ```
 
-Para preparar os overlays de ADV, BTL e ETC, rode `tools/export_overlays.sh` e `python3 tools/recomp_overlays.py` antes de configurar o build.
+Para preparar os overlays de ADV, BTL e ETC, rode `tools/export_overlays.sh`, `python3 tools/recomp_overlays.py` e `tools/audit/generated_stamp.py write` antes de configurar o build.
