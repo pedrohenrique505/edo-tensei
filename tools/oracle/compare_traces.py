@@ -7,7 +7,7 @@ from pathlib import Path
 REGION_BYTES = 1 << 20
 
 
-def load(path: Path):
+def load(path: Path, key_field: str | None = None):
     frames = {}
     with path.open() as f:
         for n, line in enumerate(f, 1):
@@ -19,7 +19,9 @@ def load(path: Path):
             except json.JSONDecodeError:
                 print(f"{path}:{n}: linha truncada ignorada", file=sys.stderr)
                 continue
-            frames[row["frame"]] = row
+            key = row["frame"] if key_field is None else row.get("fields", {}).get(key_field)
+            if key is not None:
+                frames.setdefault(key, row)
     return frames
 
 
@@ -32,7 +34,7 @@ def parse_regions(spec: str):
 
 
 def first_divergence(a, b, ignore_regions, fields_only, field_filter):
-    for frame in sorted(set(a) & set(b)):
+    for frame in sorted(set(a) & set(b), key=lambda k: (isinstance(k, str), int(k, 16) if isinstance(k, str) else k)):
         ra, rb = a[frame], b[frame]
         if not fields_only:
             if ra["gpr"] != rb["gpr"]:
@@ -58,8 +60,9 @@ def main() -> int:
     ap.add_argument("--fields-only", action="store_true", help="compara só os campos (oráculo externo)")
     ap.add_argument("--field", action="append", default=[])
     ap.add_argument("--min-frames", type=int, default=1)
+    ap.add_argument("--key-field", help="alinha os traces pelo valor deste campo (contador de frames do jogo)")
     args = ap.parse_args()
-    a, b = load(args.expected), load(args.actual)
+    a, b = load(args.expected, args.key_field), load(args.actual, args.key_field)
     common = set(a) & set(b)
     if len(common) < args.min_frames:
         print(f"compare: só {len(common)} frames em comum (mínimo {args.min_frames})")
