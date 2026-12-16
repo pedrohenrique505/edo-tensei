@@ -1,0 +1,178 @@
+{
+  "binary": "SLES_556.05",
+  "fields": [
+    {
+      "name": "camera.pos.x",
+      "type": "f32",
+      "struct": "battle_camera",
+      "offset": "0x30",
+      "observed_base": "0x00D68560",
+      "evidence": [
+        {
+          "module": "BTL.BIN",
+          "insn": "0x006EA31C",
+          "word": "0xAE000030"
+        },
+        {
+          "module": "BTL.BIN",
+          "insn": "0x006E9BBC",
+          "word": "0x7E080030"
+        }
+      ]
+    },
+    {
+      "name": "camera.pos.y",
+      "type": "f32",
+      "struct": "battle_camera",
+      "offset": "0x34",
+      "observed_base": "0x00D68560",
+      "evidence": [
+        {
+          "module": "BTL.BIN",
+          "insn": "0x006EA328",
+          "word": "0xAE020034"
+        }
+      ]
+    },
+    {
+      "name": "camera.pos.z",
+      "type": "f32",
+      "struct": "battle_camera",
+      "offset": "0x38",
+      "observed_base": "0x00D68560",
+      "evidence": [
+        {
+          "module": "BTL.BIN",
+          "insn": "0x006EA334",
+          "word": "0xAE020038"
+        }
+      ]
+    },
+    {
+      "name": "camera.tgt.x",
+      "type": "f32",
+      "struct": "battle_camera",
+      "offset": "0x80",
+      "observed_base": "0x00D68560",
+      "evidence": [
+        {
+          "module": "BTL.BIN",
+          "insn": "0x006E9BC4",
+          "word": "0x7E080080"
+        }
+      ]
+    },
+    {
+      "name": "fighter.pos.x",
+      "type": "f32",
+      "struct": "fighter",
+      "offset": "0x30",
+      "evidence": [
+        {
+          "module": "SLES_556.05",
+          "insn": "0x0021D634",
+          "word": "0x7A280030"
+        }
+      ]
+    },
+    {
+      "name": "fighter.alt_pos.x",
+      "type": "f32",
+      "struct": "fighter",
+      "offset": "0x2C0",
+      "evidence": [
+        {
+          "module": "SLES_556.05",
+          "insn": "0x0021D604",
+          "word": "0x7A2802C0"
+        },
+        {
+          "module": "SLES_556.05",
+          "insn": "0x0021D624",
+          "word": "0x7A2802C0"
+        }
+      ]
+    },
+    {
+      "name": "fighter.alt_pos_flag",
+      "type": "s16",
+      "struct": "fighter",
+      "offset": "0x9F0",
+      "evidence": [
+        {
+          "module": "SLES_556.05",
+          "insn": "0x0021D5F8",
+          "word": "0x848309F0"
+        },
+        {
+          "module": "BTL.BIN",
+          "insn": "0x006EAA44",
+          "word": "0x848209F0"
+        }
+      ]
+    },
+    {
+      "name": "fighter.scale_e4",
+      "type": "f32",
+      "struct": "fighter",
+      "offset": "0xE4",
+      "evidence": [
+        {
+          "module": "SLES_556.05",
+          "insn": "0x0021D668",
+          "word": "0xC48000E4"
+        }
+      ]
+    },
+    {
+      "name": "fighter.scale_e8",
+      "type": "f32",
+      "struct": "fighter",
+      "offset": "0xE8",
+      "evidence": [
+        {
+          "module": "SLES_556.05",
+          "insn": "0x0021D688",
+          "word": "0xC48000E8"
+        }
+      ]
+    },
+    {
+      "name": "fighter.scale_2f0",
+      "type": "f32",
+      "struct": "fighter",
+      "offset": "0x2F0",
+      "evidence": [
+        {
+          "module": "SLES_556.05",
+          "insn": "0x0021D660",
+          "word": "0xC48002F0"
+        }
+      ]
+    },
+    {
+      "name": "rng.libc_rand_state.lo",
+      "type": "u32",
+      "base": "0x00412DD8",
+      "offset": "0xA8",
+      "evidence": [
+        {
+          "module": "SLES_556.05",
+          "insn": "0x0017C548",
+          "word": "0x8C432DD8",
+          "role": "base"
+        },
+        {
+          "module": "SLES_556.05",
+          "insn": "0x0017C588",
+          "word": "0xDE0400A8"
+        },
+        {
+          "module": "SLES_556.05",
+          "insn": "0x0017C5A0",
+          "word": "0xFE0300A8"
+        }
+      ]
+    }
+  ]
+}
