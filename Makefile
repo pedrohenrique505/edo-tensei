@@ -1,0 +1,40 @@
+JOBS ?= 2
+PY ?= python3
+AUDIT := tools/audit
+PS2XTEST_BUILD := build/ps2xtest
+
+.PHONY: check audit isa pine-test ps2xtest lockstep check-full ledgers
+
+check: audit isa pine-test
+
+audit:
+	$(PY) $(AUDIT)/binary_manifest.py check
+	$(PY) $(AUDIT)/generated_stamp.py check
+	$(PY) $(AUDIT)/function_coverage.py check
+	$(PY) $(AUDIT)/override_ledger.py check
+	$(PY) $(AUDIT)/check_ram_map.py
+	$(PY) $(AUDIT)/check_no_drift.py
+
+isa:
+	EDO_JOBS=$(JOBS) tests/isa/run.sh --cases 2000
+
+pine-test:
+	$(PY) tools/oracle/test_pcsx2_pine.py
+
+ps2xtest:
+	cmake -S external/PS2Recomp -B $(PS2XTEST_BUILD) -DCMAKE_BUILD_TYPE=Release \
+		-DPS2X_BUILD_TEST=ON -DPS2X_BUILD_STUDIO=OFF \
+		-DCMAKE_CXX_FLAGS="-march=x86-64-v3 -fno-strict-aliasing -ffp-contract=off"
+	cmake --build $(PS2XTEST_BUILD) --target ps2x_tests -j$(JOBS)
+	$$(find $(PS2XTEST_BUILD) -name ps2x_tests -type f -executable | head -1)
+
+lockstep:
+	tools/oracle/lockstep.sh determinism
+
+check-full: check ps2xtest lockstep
+
+ledgers:
+	$(PY) $(AUDIT)/binary_manifest.py write
+	$(PY) $(AUDIT)/generated_stamp.py write
+	$(PY) $(AUDIT)/function_coverage.py write
+	$(PY) $(AUDIT)/override_ledger.py write
