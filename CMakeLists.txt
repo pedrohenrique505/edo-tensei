@@ -29,6 +29,12 @@ if(CMAKE_SYSTEM_PROCESSOR MATCHES "x86_64|AMD64" AND NOT MSVC)
     add_compile_options(-march=x86-64-v3)
 endif()
 
+if(NOT MSVC)
+    add_compile_options(-fno-strict-aliasing -ffp-contract=off -fno-fast-math)
+else()
+    add_compile_options(/fp:strict)
+endif()
+
 option(PS2X_ENABLE_AGRESSIVE_LOGS "Enable very verbose/agressive PS2 runtime logs" OFF)
 set(PS2X_IS_ARM_TARGET OFF)
 add_subdirectory("${PS2RECOMP_DIR}/ps2xIOP" ps2xIOP EXCLUDE_FROM_ALL)
