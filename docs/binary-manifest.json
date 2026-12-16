@@ -1,0 +1,97 @@
+{
+  "title": "Naruto Shippuden: Ultimate Ninja 5",
+  "region": "PAL",
+  "serial": "SLES_556.05",
+  "artifacts": {
+    "SLES_556.05": {
+      "sha256": "20a43677397731a2a20899336d1165ace5b436906b9b89be90fb10f4558dd19d",
+      "size": 5340912
+    },
+    "SYSTEM.CNF": {
+      "sha256": "e7fc0a866ab97a484bf32e2e5aa43bdf62ddb79f4241e78200c9a6bbacb98652",
+      "size": 56
+    },
+    "PRG/BTL.BIN": {
+      "sha256": "7e8518da7bd4957af18cb0ababe67f0e9b37c42c6551375201b15997f0a3dfe3",
+      "size": 2253184
+    },
+    "PRG/ADV.BIN": {
+      "sha256": "7e2af55362141bb1b055247cd7ef7edae290f3c0095701bc51467f096a2d00b8",
+      "size": 2049792
+    },
+    "PRG/ETC.BIN": {
+      "sha256": "bdb6bda1f9d335047586a263e478486c8e7924b91fa972b6f3e58caec5ea0778",
+      "size": 171776
+    }
+  },
+  "elf": {
+    "entry": "0x00100008",
+    "loads": [
+      {
+        "vaddr": "0x00100000",
+        "filesz": 5339776,
+        "memsz": 6057216,
+        "flags": 7
+      },
+      {
+        "vaddr": "0x006C6D00",
+        "filesz": 0,
+        "memsz": 2281472,
+        "flags": 7
+      },
+      {
+        "vaddr": "0x006C6D00",
+        "filesz": 0,
+        "memsz": 2050816,
+        "flags": 7
+      },
+      {
+        "vaddr": "0x006C6D00",
+        "filesz": 0,
+        "memsz": 171776,
+        "flags": 7
+      },
+      {
+        "vaddr": "0x008F3D00",
+        "filesz": 0,
+        "memsz": 199936,
+        "flags": 7
+      },
+      {
+        "vaddr": "0x008F3D00",
+        "filesz": 0,
+        "memsz": 203008,
+        "flags": 7
+      },
+      {
+        "vaddr": "0x008F3D00",
+        "filesz": 0,
+        "memsz": 216064,
+        "flags": 7
+      },
+      {
+        "vaddr": "0x008F3D00",
+        "filesz": 0,
+        "memsz": 212480,
+        "flags": 7
+      },
+      {
+        "vaddr": "0x008F3D00",
+        "filesz": 0,
+        "memsz": 209024,
+        "flags": 7
+      },
+      {
+        "vaddr": "0x00928900",
+        "filesz": 0,
+        "memsz": 0,
+        "flags": 6
+      }
+    ]
+  },
+  "pins": {
+    "PS2Recomp": "e5636981a1c9de368f6b71e819c3dc188dfedbf4",
+    "paraLLEl-GS": "cc6184af7e0c03da603045ca371ffa5dae9b0655",
+    "patches/ps2recomp": "a34d588ed57a72a1248ab8925a4cc05142c138b166fb0dbe8e68983b5c97194c"
+  }
+}
