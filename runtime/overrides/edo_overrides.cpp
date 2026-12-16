@@ -36,6 +36,8 @@
 #include <unordered_map>
 #include <vector>
 
+extern std::atomic<uint64_t> g_ps2PadVsyncTick;
+
 #ifdef EDO_HAS_CTORS
 extern void edoRegisterCtorFunctions(PS2Runtime &runtime);
 #endif
@@ -621,8 +623,180 @@ namespace
         it->second(rdram, ctx, runtime);
     }
 
+    struct OverrideGuard
+    {
+        uint32_t address;
+        uint32_t size;
+        uint32_t fnv1a32;
+    };
+
+    constexpr OverrideGuard kOverrideGuards[] = {
+#include "edo_override_guards.inc"
+    };
+
+    namespace state_trace
+    {
+        constexpr uint32_t kSyncV = 0x00150448u;
+        constexpr uint32_t kRegionBytes = 1u << 20;
+        constexpr int kRegions = PS2_RAM_SIZE / kRegionBytes;
+        constexpr int kTracedGprs[] = {16, 17, 18, 19, 20, 21, 22, 23, 28, 29, 30, 31};
+
+        struct Watch
+        {
+            std::string name;
+            uint32_t address;
+            uint32_t size;
+        };
+
+        struct Config
+        {
+            uint64_t every = 0;
+            uint64_t stopAfter = 0;
+            FILE *out = nullptr;
+            std::vector<Watch> watches;
+            PS2Runtime::RecompiledFunction syncV = nullptr;
+            uint64_t frame = 0;
+        };
+
+        Config &config()
+        {
+            static Config c;
+            return c;
+        }
+
+        uint64_t mix(uint64_t h, uint64_t v)
+        {
+            h ^= v + 0x9E3779B97F4A7C15ull + (h << 6) + (h >> 2);
+            return h * 0xFF51AFD7ED558CCDull;
+        }
+
+        uint64_t hashBytes(const uint8_t *p, size_t n)
+        {
+            uint64_t h = 0xCBF29CE484222325ull;
+            for (size_t i = 0; i + 8 <= n; i += 8)
+            {
+                uint64_t v;
+                std::memcpy(&v, p + i, 8);
+                h = mix(h, v);
+            }
+            return h;
+        }
+
+        std::vector<Watch> parseWatches(const char *spec)
+        {
+            std::vector<Watch> out;
+            std::string_view rest = spec ? spec : "";
+            while (!rest.empty())
+            {
+                const size_t comma = rest.find(',');
+                const std::string item(rest.substr(0, comma));
+                rest = comma == std::string_view::npos ? std::string_view{} : rest.substr(comma + 1);
+                const size_t eq = item.find('=');
+                const size_t colon = item.rfind(':');
+                if (eq == std::string::npos || colon == std::string::npos || colon < eq)
+                    continue;
+                out.push_back({item.substr(0, eq),
+                               static_cast<uint32_t>(std::strtoul(item.c_str() + eq + 1, nullptr, 0)),
+                               static_cast<uint32_t>(std::strtoul(item.c_str() + colon + 1, nullptr, 0))});
+            }
+            return out;
+        }
+
+        void record(const uint8_t *rdram, const R5900Context *ctx)
+        {
+            Config &c = config();
+            std::fprintf(c.out, "{\"frame\":%llu,\"vsync\":%llu,\"gpr\":\"%016llx\",\"regions\":[",
+                         static_cast<unsigned long long>(c.frame),
+                         static_cast<unsigned long long>(g_ps2PadVsyncTick.load(std::memory_order_relaxed)),
+                         static_cast<unsigned long long>([ctx] {
+                             uint64_t h = 0;
+                             for (int r : kTracedGprs)
+                                 h = mix(h, getRegU32(ctx, r));
+                             return h;
+                         }()));
+            for (int i = 0; i < kRegions; ++i)
+                std::fprintf(c.out, "%s\"%016llx\"", i ? "," : "",
+                             static_cast<unsigned long long>(hashBytes(rdram + i * kRegionBytes, kRegionBytes)));
+            std::fputs("],\"fields\":{", c.out);
+            for (size_t i = 0; i < c.watches.size(); ++i)
+            {
+                const Watch &w = c.watches[i];
+                uint64_t v = 0;
+                std::memcpy(&v, rdram + (w.address & (PS2_RAM_SIZE - 1)), std::min<uint32_t>(w.size, 8));
+                std::fprintf(c.out, "%s\"%s\":\"0x%llx\"", i ? "," : "", w.name.c_str(),
+                             static_cast<unsigned long long>(v));
+            }
+            std::fputs("}}\n", c.out);
+            std::fflush(c.out);
+        }
+
+        void syncVHook(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
+        {
+            Config &c = config();
+            if (c.frame % c.every == 0)
+                record(rdram, ctx);
+            ++c.frame;
+            if (c.stopAfter != 0 && c.frame >= c.stopAfter && runtime)
+                runtime->requestStop();
+            c.syncV(rdram, ctx, runtime);
+        }
+
+        void installIfRequested()
+        {
+            const char *every = std::getenv("EDO_VERIFY");
+            if (!every || std::strtoull(every, nullptr, 0) == 0)
+                return;
+            auto it = sdkHandlers().find(kSyncV);
+            if (it == sdkHandlers().end())
+            {
+                std::fprintf(stderr, "[edo:verify] sceGsSyncV sem binding; trace desativado\n");
+                return;
+            }
+            Config &c = config();
+            c.every = std::strtoull(every, nullptr, 0);
+            const char *frames = std::getenv("EDO_VERIFY_FRAMES");
+            c.stopAfter = frames ? std::strtoull(frames, nullptr, 0) : 0;
+            const char *path = std::getenv("EDO_VERIFY_OUT");
+            c.out = std::fopen(path && *path ? path : "edo-verify.jsonl", "w");
+            if (!c.out)
+            {
+                std::perror("[edo:verify] EDO_VERIFY_OUT");
+                std::abort();
+            }
+            c.watches = parseWatches(std::getenv("EDO_VERIFY_WATCH"));
+            c.syncV = it->second;
+            it->second = &syncVHook;
+            std::fprintf(stderr, "[edo:verify] trace a cada %llu sceGsSyncV, %zu campos\n",
+                         static_cast<unsigned long long>(c.every), c.watches.size());
+        }
+    }
+
+    void verifyOverrideGuards(PS2Runtime &runtime)
+    {
+        const uint8_t *rdram = runtime.memory().getRDRAM();
+        size_t mismatches = 0;
+        for (const OverrideGuard &g : kOverrideGuards)
+        {
+            uint32_t h = 0x811C9DC5u;
+            for (uint32_t i = 0; i < g.size; ++i)
+                h = (h ^ rdram[g.address + i]) * 0x01000193u;
+            if (h != g.fnv1a32)
+            {
+                std::fprintf(stderr, "[edo] bytes originais divergem em 0x%08X (fnv 0x%08X, ledger 0x%08X)\n",
+                             g.address, h, g.fnv1a32);
+                ++mismatches;
+            }
+        }
+        if (mismatches != 0)
+        {
+            std::fprintf(stderr, "[edo] %zu overrides sem prova de bytes; abortando\n", mismatches);
+            std::abort();
+        }
+    }
+
     void apply(PS2Runtime &runtime)
     {
+        verifyOverrideGuards(runtime);
 #ifdef EDO_HAS_CTORS
         ::edoRegisterCtorFunctions(runtime);
 #endif
@@ -647,6 +821,7 @@ namespace
             }
         }
         std::fprintf(stderr, "[edo] %zu/%zu SDK bindings aplicados\n", bound, std::size(kSdkBindings));
+        state_trace::installIfRequested();
 
         // Bindings de libmpeg e sifheap que o ps2_analyzer nao identificou automaticamente.
         sdkHandlers()[0x001595E0u] = &ps2_stubs::sceMpegDelete;
