@@ -1,0 +1,8 @@
+{
+  "runtime/overrides/edo_overrides.cpp": {
+    "host-clock": {"max": 9, "why": "latência medida só para stderr em EDO_TRACE_RPC e EDO_TRACE_MENU; nunca volta para RDRAM ou registradores"}
+  },
+  "runtime/debug/battle_debugger.cpp": {
+    "host-clock": {"max": 1, "why": "monotonic_ns do events.jsonl para medir cadência; não alimenta a simulação"}
+  }
+}
