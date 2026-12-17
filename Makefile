@@ -26,7 +26,8 @@ ps2xtest:
 		-DPS2X_BUILD_TEST=ON -DPS2X_BUILD_STUDIO=OFF \
 		-DCMAKE_CXX_FLAGS="-march=x86-64-v3 -fno-strict-aliasing -ffp-contract=off"
 	cmake --build $(PS2XTEST_BUILD) --target ps2x_tests -j$(JOBS)
-	$$(find $(PS2XTEST_BUILD) -name ps2x_tests -type f -executable | head -1)
+	cd external/PS2Recomp/ps2xTest && $(CURDIR)/$$(find $(PS2XTEST_BUILD) -name ps2x_tests -type f -executable | head -1) 2>&1 \
+		| $(PY) $(CURDIR)/$(AUDIT)/ps2xtest_gate.py
 
 lockstep:
 	tools/oracle/lockstep.sh determinism
