@@ -104,6 +104,17 @@ def sample(pine: Pine, fields, frame_field: str, frames: int, out, poll: float):
     return written
 
 
+def wait_for_game(pine: Pine, seconds: float) -> str:
+    deadline = time.monotonic() + seconds
+    while True:
+        try:
+            return pine.string(MSG_ID)
+        except PineError:
+            if time.monotonic() > deadline:
+                raise
+            time.sleep(0.25)
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description="Amostra campos da RAM do PCSX2 via PINE como oráculo externo.")
     ap.add_argument("--out", type=Path, required=True)
@@ -115,6 +126,7 @@ def main() -> int:
     ap.add_argument("--socket")
     ap.add_argument("--poll", type=float, default=0.001)
     ap.add_argument("--any-game", action="store_true")
+    ap.add_argument("--wait", type=float, default=60, help="segundos esperando o jogo iniciar")
     ap.add_argument("--print-watch", action="store_true", help="imprime o EDO_VERIFY_WATCH equivalente e sai")
     args = ap.parse_args()
     fields = ram_map_fields(args.ram_map) | dict(parse_watch(w) for w in args.watch)
@@ -125,7 +137,7 @@ def main() -> int:
         print(f"pcsx2-pine: campo de frame '{args.frame_field}' não está no ram-map nem em --watch", file=sys.stderr)
         return 2
     pine = Pine(args.socket or default_socket(args.slot))
-    game = pine.string(MSG_ID)
+    game = wait_for_game(pine, args.wait)
     if game != EXPECTED_ID and not args.any_game:
         print(f"pcsx2-pine: jogo em execução é {game!r}, esperado {EXPECTED_ID}", file=sys.stderr)
         return 1

@@ -60,9 +60,13 @@ def main() -> int:
     ap.add_argument("--fields-only", action="store_true", help="compara só os campos (oráculo externo)")
     ap.add_argument("--field", action="append", default=[])
     ap.add_argument("--min-frames", type=int, default=1)
+    ap.add_argument("--start", type=lambda v: int(v, 0), default=0, help="ignora chaves menores (frames pré-inicialização)")
     ap.add_argument("--key-field", help="alinha os traces pelo valor deste campo (contador de frames do jogo)")
     args = ap.parse_args()
     a, b = load(args.expected, args.key_field), load(args.actual, args.key_field)
+    numeric = lambda k: int(k, 16) if isinstance(k, str) else k
+    a = {k: v for k, v in a.items() if numeric(k) >= args.start}
+    b = {k: v for k, v in b.items() if numeric(k) >= args.start}
     common = set(a) & set(b)
     if len(common) < args.min_frames:
         print(f"compare: só {len(common)} frames em comum (mínimo {args.min_frames})")
