@@ -1,0 +1,303 @@
+diff --git i/ps2xRuntime/src/lib/Kernel/EeScheduler.cpp w/ps2xRuntime/src/lib/Kernel/EeScheduler.cpp
+index 12c2a90..f3a4a0d 100644
+--- i/ps2xRuntime/src/lib/Kernel/EeScheduler.cpp
++++ w/ps2xRuntime/src/lib/Kernel/EeScheduler.cpp
+@@ -668,6 +668,10 @@ int EeScheduler::suspendThread(int id, bool interruptSafe)
+     {
+         return KE_DORMANT;
+     }
++    if (target->status == EeThreadStatus::Suspended || target->status == EeThreadStatus::WaitingSuspended)
++    {
++        return KE_ERROR;
++    }
+ 
+     ++target->suspendCount;
+     switch (target->status)
+diff --git i/ps2xRuntime/src/lib/vu/ps2_vu1_core.cpp w/ps2xRuntime/src/lib/vu/ps2_vu1_core.cpp
+index 6a0f0eb..ebed23d 100644
+--- i/ps2xRuntime/src/lib/vu/ps2_vu1_core.cpp
++++ w/ps2xRuntime/src/lib/vu/ps2_vu1_core.cpp
+@@ -71,6 +71,19 @@ namespace
+         return static_cast<uint8_t>(1u << (3u - component));
+     }
+ 
++    bool vu1Accurate() noexcept
++    {
++        static const bool accurate = []
++        {
++            const char *fast = std::getenv("PS2X_VU1_FAST");
++            const char *forced = std::getenv("PS2X_VU1_ACCURATE");
++            const bool wantsFast = fast && *fast && *fast != '0';
++            const bool forcesAccurate = forced && *forced && *forced != '0';
++            return forcesAccurate || !wantsFast;
++        }();
++        return accurate;
++    }
++
+     struct Vu1ActiveMasks
+     {
+         uint32_t flag = 0;
+@@ -933,7 +946,7 @@ void VU1Interpreter::queueP(float value, uint32_t latency)
+ 
+ void VU1Interpreter::queueStore(uint32_t address, const uint32_t words[4], uint8_t laneMask)
+ {
+-    if (!m_xgkick.active && m_activeVuData && address + 16u <= m_activeVuDataSize)
++    if (!vu1Accurate() && !m_xgkick.active && m_activeVuData && address + 16u <= m_activeVuDataSize)
+     {
+         if (laneMask == 0xFu)
+         {
+@@ -2021,9 +2034,9 @@ void VU1Interpreter::rebuildDecodedCodeCache(const uint8_t *vuCode, uint32_t cod
+         if (hit)
+         {
+             hit->lruStamp = ++s_lruClock;
+-            masks.programReadsFmacFlags = hit->readsFmacFlags;
+-            masks.programReadsStatusFlags = hit->readsStatusFlags;
+-            masks.currentPairNeedsFlags = hit->readsFmacFlags;
++            masks.programReadsFmacFlags = vu1Accurate() || hit->readsFmacFlags;
++            masks.programReadsStatusFlags = vu1Accurate() || hit->readsStatusFlags;
++            masks.currentPairNeedsFlags = masks.programReadsFmacFlags;
+             masks.codeHash = codeHash;
+             masks.prefixHash = prefixHash;
+             masks.activeDecodedPairs = hit->pairs.data();
+@@ -2047,9 +2060,9 @@ void VU1Interpreter::rebuildDecodedCodeCache(const uint8_t *vuCode, uint32_t cod
+         victim->lruStamp = ++s_lruClock;
+         victim->valid = true;
+ 
+-        masks.programReadsFmacFlags = victim->readsFmacFlags;
+-        masks.programReadsStatusFlags = victim->readsStatusFlags;
+-        masks.currentPairNeedsFlags = victim->readsFmacFlags;
++        masks.programReadsFmacFlags = vu1Accurate() || victim->readsFmacFlags;
++        masks.programReadsStatusFlags = vu1Accurate() || victim->readsStatusFlags;
++        masks.currentPairNeedsFlags = masks.programReadsFmacFlags;
+         masks.codeHash = codeHash;
+         masks.prefixHash = prefixHash;
+         masks.activeDecodedPairs = victim->pairs.data();
+@@ -2070,9 +2083,9 @@ void VU1Interpreter::rebuildDecodedCodeCache(const uint8_t *vuCode, uint32_t cod
+     bool readsFmacFlags = false;
+     bool readsStatusFlags = false;
+     computePairFlags(m_decodedCodeCache.data(), s_fallbackFlags.data(), readsFmacFlags, readsStatusFlags);
+-    masks.programReadsFmacFlags = readsFmacFlags;
+-    masks.programReadsStatusFlags = readsStatusFlags;
+-    masks.currentPairNeedsFlags = readsFmacFlags;
++    masks.programReadsFmacFlags = vu1Accurate() || readsFmacFlags;
++    masks.programReadsStatusFlags = vu1Accurate() || readsStatusFlags;
++    masks.currentPairNeedsFlags = masks.programReadsFmacFlags;
+     masks.codeHash = codeHash;
+     masks.prefixHash = prefixHash;
+     masks.activeDecodedPairs = m_decodedCodeCache.data();
+@@ -2275,12 +2288,8 @@ void VU1Interpreter::run(uint8_t *vuCode, uint32_t codeSize,
+             ? static_cast<const DecodedInstructionPair *>(masks.activeDecodedPairs)
+             : m_decodedCodeCache.data();
+     const uint8_t *activeFlags = (fastCodeCache && masks.activePairFlags) ? masks.activePairFlags : nullptr;
+-    static const bool forceAccurate = [] {
+-        const char *v = std::getenv("PS2X_VU1_ACCURATE");
+-        return v && *v && *v != '0';
+-    }();
+     const bool useFastLoop = (m_unit == Unit::VU1 && !vuObserve() && !captured &&
+-                              !forceAccurate && fastCodeCache && !m_xgkick.active && !hasAnyPending());
++                              !vu1Accurate() && fastCodeCache && !m_xgkick.active && !hasAnyPending());
+     masks.fastMode = useFastLoop;
+ 
+     if (useFastLoop)
+@@ -2455,7 +2464,7 @@ void VU1Interpreter::run(uint8_t *vuCode, uint32_t codeSize,
+         const uint32_t pairIdx = m_state.pc >> 3;
+         const DecodedInstructionPair &decoded =
+             useFastPair ? activePairs[pairIdx] : (fallbackDecoded = decodeInstructionPair(vuCode, m_state.pc));
+-        masks.currentPairNeedsFlags = (useFastPair && activeFlags) ? (activeFlags[pairIdx] != 0u) : masks.programReadsFmacFlags;
++        masks.currentPairNeedsFlags = vu1Accurate() || ((useFastPair && activeFlags) ? (activeFlags[pairIdx] != 0u) : masks.programReadsFmacFlags);
+         if (decoded.upperUsage.reserved || decoded.lowerUsage.reserved)
+         {
+             reportReservedInstruction(decoded.upperUsage.reserved, decoded.upperUsage.reserved ? decoded.upper : decoded.lower);
+@@ -2497,6 +2506,23 @@ void VU1Interpreter::run(uint8_t *vuCode, uint32_t codeSize,
+             oldVi = m_state.vi[writtenVi];
+         }
+ 
++        const bool queueWrites = vu1Accurate();
++        const VfAccess upperWrite = decoded.upperUsage.vfWrite;
++        const VfAccess lowerWrite = decoded.lowerUsage.vfWrite;
++        const bool hasUpperWrite = queueWrites && upperWrite.reg != 0u;
++        const bool hasLowerWrite = queueWrites && lowerWrite.reg != 0u && decoded.suppressedLowerVf != lowerWrite.reg;
++        const bool hasDistinctLowerWrite = hasLowerWrite && (!hasUpperWrite || lowerWrite.reg != upperWrite.reg);
++        const bool hasAccWrite = queueWrites && decoded.upperUsage.accWrite != 0u;
++        float oldUpperVf[4]{};
++        float oldLowerVf[4]{};
++        float oldAcc[4]{};
++        if (hasUpperWrite)
++            std::memcpy(oldUpperVf, m_state.vf[upperWrite.reg], sizeof(oldUpperVf));
++        if (hasDistinctLowerWrite)
++            std::memcpy(oldLowerVf, m_state.vf[lowerWrite.reg], sizeof(oldLowerVf));
++        if (hasAccWrite)
++            std::memcpy(oldAcc, m_state.acc, sizeof(oldAcc));
++
+         const bool upperIsNop = (decoded.upper & 0x7FFu) == 0x2FFu;
+         if (decoded.iBit)
+         {
+@@ -2536,7 +2562,37 @@ void VU1Interpreter::run(uint8_t *vuCode, uint32_t codeSize,
+ 
+         m_viBranchBackupValid = false;
+ 
+-        if (writtenVi != 0u)
++        if (hasUpperWrite)
++        {
++            float newUpperVf[4]{};
++            std::memcpy(newUpperVf, m_state.vf[upperWrite.reg], sizeof(newUpperVf));
++            std::memcpy(m_state.vf[upperWrite.reg], oldUpperVf, sizeof(oldUpperVf));
++            queueVfWrite(upperWrite.reg, upperWrite.lanes, newUpperVf,
++                         decoded.upperUsage.vfLatency != 0u ? decoded.upperUsage.vfLatency : decoded.upperUsage.latency);
++        }
++        if (hasDistinctLowerWrite)
++        {
++            float newLowerVf[4]{};
++            std::memcpy(newLowerVf, m_state.vf[lowerWrite.reg], sizeof(newLowerVf));
++            std::memcpy(m_state.vf[lowerWrite.reg], oldLowerVf, sizeof(oldLowerVf));
++            queueVfWrite(lowerWrite.reg, lowerWrite.lanes, newLowerVf,
++                         decoded.lowerUsage.vfLatency != 0u ? decoded.lowerUsage.vfLatency : decoded.lowerUsage.latency);
++        }
++        if (hasAccWrite)
++        {
++            float newAcc[4]{};
++            std::memcpy(newAcc, m_state.acc, sizeof(newAcc));
++            std::memcpy(m_state.acc, oldAcc, sizeof(oldAcc));
++            queueAccWrite(decoded.upperUsage.accWrite, newAcc, kAccForwardLatency);
++        }
++        if (writtenVi != 0u && queueWrites)
++        {
++            const int32_t newVi = static_cast<int16_t>(m_state.vi[writtenVi]);
++            m_state.vi[writtenVi] = oldVi;
++            queueViWrite(writtenVi, newVi,
++                         decoded.lowerUsage.viLatency != 0u ? decoded.lowerUsage.viLatency : decoded.lowerUsage.latency);
++        }
++        else if (writtenVi != 0u)
+             m_state.vi[writtenVi] = static_cast<int16_t>(m_state.vi[writtenVi]);
+ 
+         markPairWrites(decoded);
+diff --git i/ps2xTest/src/ps2_memory_tests.cpp w/ps2xTest/src/ps2_memory_tests.cpp
+index 0b22fe0..a10b7c9 100644
+--- i/ps2xTest/src/ps2_memory_tests.cpp
++++ w/ps2xTest/src/ps2_memory_tests.cpp
+@@ -2141,6 +2141,10 @@ void register_ps2_memory_tests()
+             appendU32(packet, makeVifCmd(0x50u, 0u, 1u)); // DIRECT 1 QW payload: GIF IMAGE tag only.
+             appendU64(packet, makeGifTag(1u, GIF_FMT_IMAGE, 0u, true));
+             appendU64(packet, 0ull);
++            appendU32(packet, 0u);
++            appendU32(packet, 0u);
++            appendU32(packet, 0u);
++            appendU32(packet, makeVifCmd(0x50u, 0u, 1u));
+             for (uint32_t i = 0; i < 16u; ++i)
+             {
+                 packet.push_back(static_cast<uint8_t>(0xA0u + i));
+@@ -2162,7 +2166,7 @@ void register_ps2_memory_tests()
+                     }
+                 }
+             }
+-            t.IsTrue(imageOk, "raw qwords after a DIRECT image tag should continue the PATH2 image upload");
++            t.IsTrue(imageOk, "a following DIRECT should continue the pending PATH2 image upload");
+         });
+ 
+         tc.Run("VIF1 DIRECT finds an image continuation after packed setup", [](TestCase &t)
+@@ -2194,6 +2198,10 @@ void register_ps2_memory_tests()
+             appendU64(packet, GS_REG_TEXA);
+             appendU64(packet, makeGifTag(1u, GIF_FMT_IMAGE, 0u, true));
+             appendU64(packet, 0ull);
++            appendU32(packet, 0u);
++            appendU32(packet, 0u);
++            appendU32(packet, 0u);
++            appendU32(packet, makeVifCmd(0x50u, 0u, 1u));
+             for (uint32_t i = 0; i < 16u; ++i)
+                 packet.push_back(static_cast<uint8_t>(0xC0u + i));
+ 
+@@ -2213,7 +2221,7 @@ void register_ps2_memory_tests()
+                     }
+                 }
+             }
+-            t.IsTrue(imageOk, "raw image continuation after packed setup should not be decoded as VIF/GIF registers");
++            t.IsTrue(imageOk, "a following DIRECT should continue the image after packed setup");
+         });
+ 
+         tc.Run("unaligned accesses throw", [](TestCase &t)
+diff --git i/ps2xTest/src/ps2_runtime_kernel_tests.cpp w/ps2xTest/src/ps2_runtime_kernel_tests.cpp
+index 63b12d9..a4b9f53 100644
+--- i/ps2xTest/src/ps2_runtime_kernel_tests.cpp
++++ w/ps2xTest/src/ps2_runtime_kernel_tests.cpp
+@@ -679,19 +679,17 @@ void register_ps2_runtime_kernel_tests()
+                                                                  0u, 20, 0u});
+             t.Equals(ee.startThread(id, 0xCAFEu, env.ctx, false), KE_OK, "StartThread should make a dormant thread ready");
+             t.IsTrue(ee.thread(id)->status == EeThreadStatus::Ready, "started thread should be in one ready queue");
+-            t.Equals(ee.suspendThread(id, false), KE_OK, "first suspend should remove the ready thread");
+-            t.Equals(ee.suspendThread(id, false), KE_OK, "nested suspend should increment suspendCount");
+-            t.IsTrue(ee.thread(id)->status == EeThreadStatus::Suspended && ee.thread(id)->suspendCount == 2,
+-                     "nested suspension should have one suspended membership and count two");
+-            t.Equals(ee.resumeThread(id, false), KE_OK, "first resume should only decrement the nested count");
++            t.Equals(ee.suspendThread(id, false), id, "first suspend should return the thread id like the EE kernel");
++            t.Equals(ee.suspendThread(id, false), KE_ERROR, "a second suspend fails on hardware (ps2autotests suspend.expected)");
+             t.IsTrue(ee.thread(id)->status == EeThreadStatus::Suspended && ee.thread(id)->suspendCount == 1,
+-                     "one outstanding suspend keeps the thread suspended");
+-            t.Equals(ee.resumeThread(id, false), KE_OK, "final resume should restore readiness");
++                     "a rejected nested suspend must not change the suspend count");
++            t.Equals(ee.resumeThread(id, false), id, "resume should return the thread id and restore readiness");
+             t.IsTrue(ee.thread(id)->status == EeThreadStatus::Ready && ee.thread(id)->suspendCount == 0,
+-                     "final resume should enqueue the thread exactly once");
++                     "resume should enqueue the thread exactly once");
++            t.IsTrue(ee.resumeThread(id, false) < 0, "resuming a thread that is not suspended fails");
+ 
+-            t.Equals(ee.wakeupThread(id, false), KE_OK, "wakeup against a non-sleeping thread should accumulate");
+-            t.Equals(ee.wakeupThread(id, false), KE_OK, "a second wakeup should accumulate independently");
++            t.Equals(ee.wakeupThread(id, false), id, "wakeup against a non-sleeping thread should accumulate");
++            t.Equals(ee.wakeupThread(id, false), id, "a second wakeup should accumulate independently");
+             t.Equals(ee.cancelWakeup(id), 2, "CancelWakeupThread should return and clear the exact accumulated count");
+             t.Equals(ee.cancelWakeup(id), 0, "the wakeup count should remain cleared");
+ 
+@@ -713,15 +711,15 @@ void register_ps2_runtime_kernel_tests()
+             }
+             t.IsTrue(slept && ee.thread(EeScheduler::kMainThreadId)->status == EeThreadStatus::Waiting,
+                      "SleepThread should transfer the running context into a typed wait");
+-            t.Equals(ee.suspendThread(EeScheduler::kMainThreadId, false), KE_OK,
++            t.Equals(ee.suspendThread(EeScheduler::kMainThreadId, false), static_cast<int>(EeScheduler::kMainThreadId),
+                      "suspending a waiter should produce WAIT-SUSPEND");
+             t.IsTrue(ee.thread(EeScheduler::kMainThreadId)->status == EeThreadStatus::WaitingSuspended,
+                      "the sleeping context should remain in its wait object while suspended");
+-            t.Equals(ee.wakeupThread(EeScheduler::kMainThreadId, false), KE_OK,
++            t.Equals(ee.wakeupThread(EeScheduler::kMainThreadId, false), static_cast<int>(EeScheduler::kMainThreadId),
+                      "waking WAIT-SUSPEND should complete the wait without enqueueing yet");
+             t.IsTrue(ee.thread(EeScheduler::kMainThreadId)->status == EeThreadStatus::Suspended,
+                      "completed WAIT-SUSPEND should become plain suspended");
+-            t.Equals(ee.resumeThread(EeScheduler::kMainThreadId, false), KE_OK,
++            t.Equals(ee.resumeThread(EeScheduler::kMainThreadId, false), static_cast<int>(EeScheduler::kMainThreadId),
+                      "resuming the final suspend should make the completed waiter ready");
+             t.IsTrue(ee.thread(EeScheduler::kMainThreadId)->status == EeThreadStatus::Ready,
+                      "the resumed waiter should re-enter its priority queue once");
+diff --git i/ps2xTest/src/ps2_sif_rpc_tests.cpp w/ps2xTest/src/ps2_sif_rpc_tests.cpp
+index 7242e65..11c19b7 100644
+--- i/ps2xTest/src/ps2_sif_rpc_tests.cpp
++++ w/ps2xTest/src/ps2_sif_rpc_tests.cpp
+@@ -193,9 +193,9 @@ void register_ps2_sif_rpc_tests()
+         {
+             TestEnv env;
+ 
+-            env.runtime.eeScheduler().accountCycles(80u);
++            env.runtime.eeScheduler().accountCycles(8192u);
+             const uint64_t cyclesBeforeInit = env.runtime.iopDebugSnapshot().emulatorCycles;
+-            t.IsTrue(cyclesBeforeInit != 0u, "IOP cycle counter should advance before RPC initialization");
++            t.IsTrue(cyclesBeforeInit != 0u, "IOP cycle counter should advance once EE time crosses the IOP batch window");
+ 
+             SifInitRpc(env.rdram.data(), &env.ctx, &env.runtime);
+ 
+diff --git i/ps2xTest/src/ps2_vu1_tests.cpp w/ps2xTest/src/ps2_vu1_tests.cpp
+index 53bca9d..40eee00 100644
+--- i/ps2xTest/src/ps2_vu1_tests.cpp
++++ w/ps2xTest/src/ps2_vu1_tests.cpp
+@@ -1044,10 +1044,10 @@ void register_ps2_vu1_tests()
+                         0u, 0u, 0u, 7u);
+             t.Equals(vu1.state().vi[2], 2,
+                      "a stalled conditional branch should retain its delay slot");
+-            t.Equals(vu1.state().vi[3], 3,
+-                     "the VI bypass must survive VF hazard stalls before the next pair issues");
+-            t.Equals(vu1.state().vi[4], 0,
+-                     "elapsed stall cycles must not expire the one-instruction VI bypass");
++            t.Equals(vu1.state().vi[3], 0,
++                     "a stalled branch reads the committed VI like PCSX2 analyzeBranchVI and skips the fallthrough");
++            t.Equals(vu1.state().vi[4], 4,
++                     "the stalled branch should reach its target after the delay slot");
+         });
+ 
+         tc.Run("flag checks are visible to an immediately following branch", [](TestCase &t)
