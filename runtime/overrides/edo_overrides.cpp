@@ -646,6 +646,8 @@ namespace
             std::string name;
             uint32_t address;
             uint32_t size;
+            bool indirect = false;
+            uint32_t offset = 0;
         };
 
         struct Config
@@ -654,6 +656,8 @@ namespace
             uint64_t stopAfter = 0;
             FILE *out = nullptr;
             std::vector<Watch> watches;
+            std::vector<uint64_t> dumpAt;
+            std::string dumpDir;
             PS2Runtime::RecompiledFunction original = nullptr;
             uint64_t frame = 0;
         };
@@ -695,9 +699,14 @@ namespace
                 const size_t colon = item.rfind(':');
                 if (eq == std::string::npos || colon == std::string::npos || colon < eq)
                     continue;
-                out.push_back({item.substr(0, eq),
-                               static_cast<uint32_t>(std::strtoul(item.c_str() + eq + 1, nullptr, 0)),
-                               static_cast<uint32_t>(std::strtoul(item.c_str() + colon + 1, nullptr, 0))});
+                Watch w{item.substr(0, eq), 0, static_cast<uint32_t>(std::strtoul(item.c_str() + colon + 1, nullptr, 0))};
+                const char *at = item.c_str() + eq + 1;
+                w.indirect = *at == '*';
+                char *end = nullptr;
+                w.address = static_cast<uint32_t>(std::strtoul(at + w.indirect, &end, 0));
+                if (w.indirect && *end == '+')
+                    w.offset = static_cast<uint32_t>(std::strtoul(end + 1, nullptr, 0));
+                out.push_back(std::move(w));
             }
             return out;
         }
@@ -721,8 +730,14 @@ namespace
             for (size_t i = 0; i < c.watches.size(); ++i)
             {
                 const Watch &w = c.watches[i];
+                uint32_t address = w.address;
+                if (w.indirect)
+                {
+                    std::memcpy(&address, rdram + (w.address & (PS2_RAM_SIZE - 1)), 4);
+                    address += w.offset;
+                }
                 uint64_t v = 0;
-                std::memcpy(&v, rdram + (w.address & (PS2_RAM_SIZE - 1)), std::min<uint32_t>(w.size, 8));
+                std::memcpy(&v, rdram + (address & (PS2_RAM_SIZE - 1)), std::min<uint32_t>(w.size, 8));
                 std::fprintf(c.out, "%s\"%s\":\"0x%llx\"", i ? "," : "", w.name.c_str(),
                              static_cast<unsigned long long>(v));
             }
@@ -730,11 +745,25 @@ namespace
             std::fflush(c.out);
         }
 
+        void dumpIfRequested(const uint8_t *rdram)
+        {
+            Config &c = config();
+            if (std::find(c.dumpAt.begin(), c.dumpAt.end(), c.frame) == c.dumpAt.end())
+                return;
+            const std::string path = c.dumpDir + "/rdram_" + std::to_string(c.frame) + ".bin";
+            if (FILE *f = std::fopen(path.c_str(), "wb"))
+            {
+                std::fwrite(rdram, 1, PS2_RAM_SIZE, f);
+                std::fclose(f);
+            }
+        }
+
         void frameHook(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
         {
             Config &c = config();
             if (c.frame % c.every == 0)
                 record(rdram, ctx);
+            dumpIfRequested(rdram);
             ++c.frame;
             if (c.stopAfter != 0 && c.frame >= c.stopAfter && runtime)
                 runtime->requestStop();
@@ -766,6 +795,14 @@ namespace
                 std::abort();
             }
             c.watches = parseWatches(std::getenv("EDO_VERIFY_WATCH"));
+            if (const char *dumps = std::getenv("EDO_VERIFY_DUMP_AT"))
+            {
+                char *end = nullptr;
+                for (const char *p = dumps; *p; p = *end ? end + 1 : end)
+                    c.dumpAt.push_back(std::strtoull(p, &end, 0));
+                const char *dir = std::getenv("EDO_VERIFY_DUMP_DIR");
+                c.dumpDir = dir && *dir ? dir : ".";
+            }
             c.original = it->second;
             it->second = &frameHook;
             std::fprintf(stderr, "[edo:verify] trace a cada %llu chamadas de 0x%08X, %zu campos\n",
