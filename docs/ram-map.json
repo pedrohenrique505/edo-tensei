@@ -2,6 +2,30 @@
   "binary": "SLES_556.05",
   "fields": [
     {
+      "name": "game.frame",
+      "type": "u32",
+      "base": "0x00617AFC",
+      "offset": "0x194",
+      "evidence": [
+        {
+          "module": "SLES_556.05",
+          "insn": "0x001D57A8",
+          "word": "0x8F84FC0C",
+          "role": "base"
+        },
+        {
+          "module": "SLES_556.05",
+          "insn": "0x00108344",
+          "word": "0x8C620194"
+        },
+        {
+          "module": "SLES_556.05",
+          "insn": "0x0010834C",
+          "word": "0xAC620194"
+        }
+      ]
+    },
+    {
       "name": "camera.pos.x",
       "type": "f32",
       "struct": "battle_camera",

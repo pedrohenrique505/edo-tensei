@@ -118,6 +118,18 @@ def validate_schema(doc):
     return errors
 
 
+def elf_gp(path):
+    raw = path.read_bytes()
+    shoff, = struct.unpack_from("<I", raw, 0x20)
+    shentsize, shnum = struct.unpack_from("<HH", raw, 0x2E)
+    for i in range(shnum):
+        kind, = struct.unpack_from("<I", raw, shoff + i * shentsize + 4)
+        if kind == 0x70000006:
+            offset, = struct.unpack_from("<I", raw, shoff + i * shentsize + 16)
+            return struct.unpack_from("<I", raw, offset + 20)[0]
+    return None
+
+
 def sx16(v):
     return v - 0x10000 if v & 0x8000 else v
 
@@ -145,6 +157,7 @@ def main():
     for name, path in OVERLAYS.items():
         modules[name] = load_overlay_segments(path)
 
+    gp = elf_gp(ELF_PATH)
     failures = []
     total_ev = 0
     for f in doc["fields"]:
@@ -165,6 +178,12 @@ def main():
                 failures.append(f"{tag}: opcode 0x{op:02X} nao e load/store MIPS")
                 continue
             imm = got & 0xFFFF
+            gp_relative = (got >> 21) & 0x1F == 28 and e["module"] == "SLES_556.05" and gp is not None
+            if gp_relative and "offset" not in f or gp_relative and e.get("role") == "base":
+                target = parse_hex(f["base"] if e.get("role") == "base" else f["address"], "base")
+                if (gp + sx16(imm)) & 0xFFFFFFFF != target:
+                    failures.append(f"{tag}: $gp{sx16(imm):+#x} = 0x{(gp + sx16(imm)) & 0xFFFFFFFF:08X} != 0x{target:08X}")
+                continue
             if e.get("role", "access") == "base":
                 expect = parse_hex(f["base"], "base") & 0xFFFF
                 label = "baixos 16 bits de base"
