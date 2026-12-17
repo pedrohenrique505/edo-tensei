@@ -636,7 +636,7 @@ namespace
 
     namespace state_trace
     {
-        constexpr uint32_t kSyncV = 0x00150448u;
+        constexpr uint32_t kSwapDBuff = 0x001503E8u;
         constexpr uint32_t kRegionBytes = 1u << 20;
         constexpr int kRegions = PS2_RAM_SIZE / kRegionBytes;
         constexpr int kTracedGprs[] = {16, 17, 18, 19, 20, 21, 22, 23, 28, 29, 30, 31};
@@ -654,7 +654,7 @@ namespace
             uint64_t stopAfter = 0;
             FILE *out = nullptr;
             std::vector<Watch> watches;
-            PS2Runtime::RecompiledFunction syncV = nullptr;
+            PS2Runtime::RecompiledFunction original = nullptr;
             uint64_t frame = 0;
         };
 
@@ -730,7 +730,7 @@ namespace
             std::fflush(c.out);
         }
 
-        void syncVHook(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
+        void frameHook(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
         {
             Config &c = config();
             if (c.frame % c.every == 0)
@@ -738,7 +738,7 @@ namespace
             ++c.frame;
             if (c.stopAfter != 0 && c.frame >= c.stopAfter && runtime)
                 runtime->requestStop();
-            c.syncV(rdram, ctx, runtime);
+            c.original(rdram, ctx, runtime);
         }
 
         void installIfRequested()
@@ -746,10 +746,12 @@ namespace
             const char *every = std::getenv("EDO_VERIFY");
             if (!every || std::strtoull(every, nullptr, 0) == 0)
                 return;
-            auto it = sdkHandlers().find(kSyncV);
+            const char *at = std::getenv("EDO_VERIFY_AT");
+            const uint32_t hookAddress = at && *at ? static_cast<uint32_t>(std::strtoul(at, nullptr, 0)) : kSwapDBuff;
+            auto it = sdkHandlers().find(hookAddress);
             if (it == sdkHandlers().end())
             {
-                std::fprintf(stderr, "[edo:verify] sceGsSyncV sem binding; trace desativado\n");
+                std::fprintf(stderr, "[edo:verify] 0x%08X sem binding SDK; trace desativado\n", hookAddress);
                 return;
             }
             Config &c = config();
@@ -764,10 +766,10 @@ namespace
                 std::abort();
             }
             c.watches = parseWatches(std::getenv("EDO_VERIFY_WATCH"));
-            c.syncV = it->second;
-            it->second = &syncVHook;
-            std::fprintf(stderr, "[edo:verify] trace a cada %llu sceGsSyncV, %zu campos\n",
-                         static_cast<unsigned long long>(c.every), c.watches.size());
+            c.original = it->second;
+            it->second = &frameHook;
+            std::fprintf(stderr, "[edo:verify] trace a cada %llu chamadas de 0x%08X, %zu campos\n",
+                         static_cast<unsigned long long>(c.every), hookAddress, c.watches.size());
         }
     }
 
