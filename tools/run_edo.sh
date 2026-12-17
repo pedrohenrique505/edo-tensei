@@ -12,6 +12,7 @@ fi
 
 export EDO_ISO="${EDO_ISO:-$DEFAULT_ISO}"
 export EDO_GS_BACKEND="${EDO_GS_BACKEND:-gpu-present}"
+export PS2X_VU1_FAST="${PS2X_VU1_FAST:-1}"
 
 cd "$ROOT/game"
 exec "$ROOT/build/edo-tensei" "$ROOT/game/SLES_556.05" "$@"
