@@ -7,6 +7,9 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 UP="${PS2RECOMP_DIR:-$ROOT/external/PS2Recomp}"
 patches=("$ROOT"/patches/ps2recomp/*.patch)
 receipt="$(git -C "$UP" rev-parse --path-format=absolute --git-path edo-tensei-patches)"
+applied="$(git -C "$UP" rev-parse --path-format=absolute --git-path edo-tensei-applied)"
+touch "$applied"
+applied_line() { printf '%s %s\n' "$(basename "$1")" "$(sha256sum < "$1" | cut -c1-64)"; }
 fingerprint() {
   {
     sha256sum "${patches[@]}" | cut -d ' ' -f 1
@@ -27,6 +30,10 @@ fi
 
 for p in "${patches[@]}"; do
   [ -e "$p" ] || continue
+  if grep -qxF "$(applied_line "$p")" "$applied"; then
+    echo "já aplicado (recibo): $(basename "$p")"
+    continue
+  fi
   # Um patch posterior pode modificar um arquivo criado por um patch anterior:
   # nesse caso nem o reverse -C0 reconhece o conteúdo original inteiro.
   # Commits do nosso branch local mantêm a identidade do format-patch.
@@ -46,6 +53,7 @@ for p in "${patches[@]}"; do
   else
     git -C "$UP" apply --check "$p"
   fi
+  applied_line "$p" >> "$applied"
 done
 
 fingerprint > "$receipt"
