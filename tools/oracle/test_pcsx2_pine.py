@@ -9,7 +9,7 @@ import threading
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-FRAME_ADDR, HP_ADDR = 0x00400000, 0x00400010
+FRAME_ADDR, HP_ADDR, PTR_ADDR, TARGET = 0x00400000, 0x00400010, 0x00400020, 0x00500000
 
 
 def serve(listener, memory, frames):
@@ -41,7 +41,7 @@ def main() -> int:
         listener = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
         listener.bind(path)
         listener.listen(1)
-        thread = threading.Thread(target=serve, args=(listener, {}, [0]), daemon=True)
+        thread = threading.Thread(target=serve, args=(listener, {PTR_ADDR: TARGET, TARGET + 4: 0x77}, [0]), daemon=True)
         thread.start()
         out = Path(tmp) / "oracle.jsonl"
         ram_map = Path(tmp) / "ram-map.json"
@@ -49,6 +49,7 @@ def main() -> int:
         subprocess.run([sys.executable, str(HERE / "pcsx2_pine.py"), "--socket", path, "--out", str(out),
                         "--frames", "4", "--poll", "0", "--ram-map", str(ram_map),
                         "--watch", f"frame=0x{FRAME_ADDR:X}:4", "--watch", f"hp=0x{HP_ADDR:X}:4",
+                        "--watch", f"ptr=*0x{PTR_ADDR:X}+0x4:4",
                         "--frame-field", "frame"], check=True, capture_output=True)
         rows = [json.loads(l) for l in out.read_text().splitlines()]
         frames = [r["frame"] for r in rows]
@@ -57,6 +58,9 @@ def main() -> int:
             return 1
         if any(r["fields"]["frame"] != hex(r["frame"]) for r in rows):
             print(f"test_pcsx2_pine: campo frame não bate com a chave {rows}")
+            return 1
+        if any(r["fields"]["ptr"] != "0x77" for r in rows):
+            print(f"test_pcsx2_pine: campo via ponteiro errado {rows}")
             return 1
     print("test_pcsx2_pine: ok")
     return 0

@@ -40,12 +40,13 @@ if [[ -s "$pad" ]]; then
 else
     echo "lockstep: sem captura de pad em $pad; comparando boot sem input" >&2
 fi
+watch="$(python3 "$root/tools/oracle/pcsx2_pine.py" --out /dev/null --print-watch)"
 out="$root/.cache/lockstep/$mode"
 mkdir -p "$out"
 
 run() {
     local trace="$1"; shift
-    env "$@" EDO_VERIFY=1 EDO_VERIFY_FRAMES="$frames" EDO_VERIFY_OUT="$trace" \
+    env "$@" EDO_VERIFY=1 EDO_VERIFY_FRAMES="$frames" EDO_VERIFY_OUT="$trace" EDO_VERIFY_WATCH="$watch" \
         "${replay[@]}" DRA2_PAD_CLOCK=vsync EDO_GS_SYNC=1 \
         timeout "$timeout_s" "$root/tools/run_edo.sh" >"${trace%.jsonl}.log" 2>&1 || true
 }
