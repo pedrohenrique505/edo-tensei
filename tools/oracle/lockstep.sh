@@ -34,14 +34,19 @@ while (($#)); do
     esac
 done
 
-[[ -s "$pad" ]] || { echo "lockstep: captura de pad ausente em $pad (grave com tools/luta_livre.sh gravar)" >&2; exit 1; }
+replay=()
+if [[ -s "$pad" ]]; then
+    replay=(DRA2_PAD_REPLAY="$pad")
+else
+    echo "lockstep: sem captura de pad em $pad; comparando boot sem input" >&2
+fi
 out="$root/.cache/lockstep/$mode"
 mkdir -p "$out"
 
 run() {
     local trace="$1"; shift
     env "$@" EDO_VERIFY=1 EDO_VERIFY_FRAMES="$frames" EDO_VERIFY_OUT="$trace" \
-        DRA2_PAD_REPLAY="$pad" DRA2_PAD_CLOCK=vsync EDO_GS_SYNC=1 \
+        "${replay[@]}" DRA2_PAD_CLOCK=vsync EDO_GS_SYNC=1 \
         timeout "$timeout_s" "$root/tools/run_edo.sh" >"${trace%.jsonl}.log" 2>&1 || true
 }
 

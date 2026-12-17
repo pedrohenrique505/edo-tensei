@@ -34,5 +34,5 @@ Overrides novos falham o `make audit` até entrarem no ledger. Revise o diff do 
 ## Gates
 
 - `make check`: auditorias, fuzz de ISA e teste offline do PINE. Roda sem o jogo instalado (as auditorias imprimem `skip`).
-- `make check-full`: soma `ps2xTest` e o determinismo em lockstep (precisa do build e de `.cache/luta-livre/pad.txt`).
+- `make check-full`: soma `ps2xTest` e o determinismo em lockstep (precisa do build; sem `.cache/luta-livre/pad.txt` compara o boot sem input).
 - `JOBS=2` é o padrão; a máquina de desenvolvimento tem 8 GB.
