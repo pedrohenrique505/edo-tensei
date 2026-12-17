@@ -84,5 +84,4254 @@
     "nonzero_words": 943544
    }
   ]
+ },
+ "BTL.BIN": {
+  "functions": 43056,
+  "span": [
+   "0x006C6D80",
+   "0x008ECDE4"
+  ],
+  "covered_bytes": 1989164,
+  "unlifted_functions": 351,
+  "truncated_functions": 0,
+  "mismatched_functions": 0,
+  "nonzero_gaps": [
+   {
+    "start": "0x00726544",
+    "end": "0x00726560",
+    "nonzero_words": 3
+   },
+   {
+    "start": "0x00746C28",
+    "end": "0x00746C38",
+    "nonzero_words": 2
+   },
+   {
+    "start": "0x008AC870",
+    "end": "0x008ACC50",
+    "nonzero_words": 185
+   },
+   {
+    "start": "0x008ACC5C",
+    "end": "0x008ACD20",
+    "nonzero_words": 24
+   },
+   {
+    "start": "0x008ACD2C",
+    "end": "0x008ACF10",
+    "nonzero_words": 88
+   },
+   {
+    "start": "0x008ACF1C",
+    "end": "0x008ACF90",
+    "nonzero_words": 14
+   },
+   {
+    "start": "0x008ACF9C",
+    "end": "0x008AD020",
+    "nonzero_words": 26
+   },
+   {
+    "start": "0x008AD02C",
+    "end": "0x008AD090",
+    "nonzero_words": 23
+   },
+   {
+    "start": "0x008AD09C",
+    "end": "0x008AD0A0",
+    "nonzero_words": 1
+   },
+   {
+    "start": "0x008AD0AC",
+    "end": "0x008AD0D0",
+    "nonzero_words": 7
+   },
+   {
+    "start": "0x008AD0DC",
+    "end": "0x008AD400",
+    "nonzero_words": 130
+   },
+   {
+    "start": "0x008AD40C",
+    "end": "0x008AD430",
+    "nonzero_words": 4
+   },
+   {
+    "start": "0x008AD43C",
+    "end": "0x008AD760",
+    "nonzero_words": 120
+   },
+   {
+    "start": "0x008AD76C",
+    "end": "0x008AD7B0",
+    "nonzero_words": 8
+   },
+   {
+    "start": "0x008AD7BC",
+    "end": "0x008AD860",
+    "nonzero_words": 20
+   },
+   {
+    "start": "0x008AD86C",
+    "end": "0x008AD910",
+    "nonzero_words": 20
+   },
+   {
+    "start": "0x008AD91C",
+    "end": "0x008AD980",
+    "nonzero_words": 12
+   },
+   {
+    "start": "0x008AD98C",
+    "end": "0x008AD9F0",
+    "nonzero_words": 18
+   },
+   {
+    "start": "0x008AD9FC",
+    "end": "0x008ADA20",
+    "nonzero_words": 4
+   },
+   {
+    "start": "0x008ADA2C",
+    "end": "0x008B31C0",
+    "nonzero_words": 3188
+   },
+   {
+    "start": "0x008B31C4",
+    "end": "0x008B31E0",
+    "nonzero_words": 6
+   },
+   {
+    "start": "0x008B31E4",
+    "end": "0x008B31F0",
+    "nonzero_words": 3
+   },
+   {
+    "start": "0x008B3204",
+    "end": "0x008B3C00",
+    "nonzero_words": 488
+   },
+   {
+    "start": "0x008B3C04",
+    "end": "0x008B3D20",
+    "nonzero_words": 55
+   },
+   {
+    "start": "0x008B3D24",
+    "end": "0x008B3FD0",
+    "nonzero_words": 126
+   },
+   {
+    "start": "0x008B3FD4",
+    "end": "0x008B40A0",
+    "nonzero_words": 39
+   },
+   {
+    "start": "0x008B40A4",
+    "end": "0x008B4170",
+    "nonzero_words": 40
+   },
+   {
+    "start": "0x008B4174",
+    "end": "0x008B4250",
+    "nonzero_words": 39
+   },
+   {
+    "start": "0x008B4254",
+    "end": "0x008B4290",
+    "nonzero_words": 10
+   },
+   {
+    "start": "0x008B4294",
+    "end": "0x008B43B0",
+    "nonzero_words": 53
+   },
+   {
+    "start": "0x008B43B4",
+    "end": "0x008B48D4",
+    "nonzero_words": 279
+   },
+   {
+    "start": "0x008B51C4",
+    "end": "0x008B51D0",
+    "nonzero_words": 2
+   },
+   {
+    "start": "0x008B51D4",
+    "end": "0x008B5200",
+    "nonzero_words": 9
+   },
+   {
+    "start": "0x008B5204",
+    "end": "0x008B5220",
+    "nonzero_words": 6
+   },
+   {
+    "start": "0x008B5224",
+    "end": "0x008B5240",
+    "nonzero_words": 6
+   },
+   {
+    "start": "0x008B5244",
+    "end": "0x008B5260",
+    "nonzero_words": 4
+   },
+   {
+    "start": "0x008B5264",
+    "end": "0x008B5280",
+    "nonzero_words": 4
+   },
+   {
+    "start": "0x008B5284",
+    "end": "0x008B52A0",
+    "nonzero_words": 4
+   },
+   {
+    "start": "0x008B52A4",
+    "end": "0x008B52E0",
+    "nonzero_words": 12
+   },
+   {
+    "start": "0x008B52E4",
+    "end": "0x008B52F0",
+    "nonzero_words": 2
+   },
+   {
+    "start": "0x008B52F4",
+    "end": "0x008B5320",
+    "nonzero_words": 8
+   },
+   {
+    "start": "0x008B5324",
+    "end": "0x008B5360",
+    "nonzero_words": 11
+   },
+   {
+    "start": "0x008B5364",
+    "end": "0x008B5370",
+    "nonzero_words": 2
+   },
+   {
+    "start": "0x008B5374",
+    "end": "0x008B5380",
+    "nonzero_words": 2
+   },
+   {
+    "start": "0x008B5384",
+    "end": "0x008B5390",
+    "nonzero_words": 2
+   },
+   {
+    "start": "0x008B5394",
+    "end": "0x008B53A0",
+    "nonzero_words": 2
+   },
+   {
+    "start": "0x008B53A4",
+    "end": "0x008B53B0",
+    "nonzero_words": 2
+   },
+   {
+    "start": "0x008B53B4",
+    "end": "0x008B53C0",
+    "nonzero_words": 2
+   },
+   {
+    "start": "0x008B53C4",
+    "end": "0x008B53E0",
+    "nonzero_words": 4
+   },
+   {
+    "start": "0x008B53F4",
+    "end": "0x008B5420",
+    "nonzero_words": 8
+   },
+   {
+    "start": "0x008B5424",
+    "end": "0x008B5460",
+    "nonzero_words": 11
+   },
+   {
+    "start": "0x008B5464",
+    "end": "0x008B5470",
+    "nonzero_words": 2
+   },
+   {
+    "start": "0x008B5474",
+    "end": "0x008B5480",
+    "nonzero_words": 2
+   },
+   {
+    "start": "0x008B5484",
+    "end": "0x008B5490",
+    "nonzero_words": 2
+   },
+   {
+    "start": "0x008B5494",
+    "end": "0x008B54A0",
+    "nonzero_words": 2
+   },
+   {
+    "start": "0x008B54A4",
+    "end": "0x008B54B0",
+    "nonzero_words": 2
+   },
+   {
+    "start": "0x008B54B4",
+    "end": "0x008B5550",
+    "nonzero_words": 28
+   },
+   {
+    "start": "0x008B5554",
+    "end": "0x008B5560",
+    "nonzero_words": 2
+   },
+   {
+    "start": "0x008B5564",
+    "end": "0x008B5580",
+    "nonzero_words": 4
+   },
+   {
+    "start": "0x008B5584",
+    "end": "0x008B55A0",
+    "nonzero_words": 4
+   },
+   {
+    "start": "0x008B55A4",
+    "end": "0x008B55C0",
+    "nonzero_words": 4
+   },
+   {
+    "start": "0x008B55C4",
+    "end": "0x008B55E0",
+    "nonzero_words": 4
+   },
+   {
+    "start": "0x008B55E4",
+    "end": "0x008B5600",
+    "nonzero_words": 4
+   },
+   {
+    "start": "0x008B5604",
+    "end": "0x008B5620",
+    "nonzero_words": 4
+   },
+   {
+    "start": "0x008B5624",
+    "end": "0x008B5640",
+    "nonzero_words": 4
+   },
+   {
+    "start": "0x008B5644",
+    "end": "0x008B5660",
+    "nonzero_words": 4
+   },
+   {
+    "start": "0x008B5664",
+    "end": "0x008B5700",
+    "nonzero_words": 24
+   },
+   {
+    "start": "0x008B5704",
+    "end": "0x008B5730",
+    "nonzero_words": 8
+   },
+   {
+    "start": "0x008B5734",
+    "end": "0x008B5750",
+    "nonzero_words": 6
+   },
+   {
+    "start": "0x008B5754",
+    "end": "0x008B5770",
+    "nonzero_words": 4
+   },
+   {
+    "start": "0x008B5774",
+    "end": "0x008B5790",
+    "nonzero_words": 4
+   },
+   {
+    "start": "0x008B5794",
+    "end": "0x008B57A0",
+    "nonzero_words": 2
+   },
+   {
+    "start": "0x008B57A4",
+    "end": "0x008B57B0",
+    "nonzero_words": 2
+   },
+   {
+    "start": "0x008B57B4",
+    "end": "0x008B57E0",
+    "nonzero_words": 8
+   },
+   {
+    "start": "0x008B57E4",
+    "end": "0x008B5810",
+    "nonzero_words": 8
+   },
+   {
+    "start": "0x008B5814",
+    "end": "0x008B5830",
+    "nonzero_words": 6
+   },
+   {
+    "start": "0x008B5834",
+    "end": "0x008B5860",
+    "nonzero_words": 8
+   },
+   {
+    "start": "0x008B5864",
+    "end": "0x008B5890",
+    "nonzero_words": 8
+   },
+   {
+    "start": "0x008B5894",
+    "end": "0x008B58C0",
+    "nonzero_words": 8
+   },
+   {
+    "start": "0x008B58C4",
+    "end": "0x008B58E0",
+    "nonzero_words": 4
+   },
+   {
+    "start": "0x008B58E4",
+    "end": "0x008B5900",
+    "nonzero_words": 4
+   },
+   {
+    "start": "0x008B5904",
+    "end": "0x008B5920",
+    "nonzero_words": 4
+   },
+   {
+    "start": "0x008B5924",
+    "end": "0x008B5930",
+    "nonzero_words": 2
+   },
+   {
+    "start": "0x008B5934",
+    "end": "0x008B5940",
+    "nonzero_words": 2
+   },
+   {
+    "start": "0x008B5944",
+    "end": "0x008B5960",
+    "nonzero_words": 4
+   },
+   {
+    "start": "0x008B5964",
+    "end": "0x008B5980",
+    "nonzero_words": 6
+   },
+   {
+    "start": "0x008B5984",
+    "end": "0x008B59A0",
+    "nonzero_words": 6
+   },
+   {
+    "start": "0x008B59A4",
+    "end": "0x008B59B0",
+    "nonzero_words": 2
+   },
+   {
+    "start": "0x008B59B4",
+    "end": "0x008B59D0",
+    "nonzero_words": 5
+   },
+   {
+    "start": "0x008B59D4",
+    "end": "0x008B59E0",
+    "nonzero_words": 2
+   },
+   {
+    "start": "0x008B59E4",
+    "end": "0x008B59F0",
+    "nonzero_words": 2
+   },
+   {
+    "start": "0x008B59F4",
+    "end": "0x008B5A00",
+    "nonzero_words": 2
+   },
+   {
+    "start": "0x008B5A04",
+    "end": "0x008B5A10",
+    "nonzero_words": 2
+   },
+   {
+    "start": "0x008B5A14",
+    "end": "0x008B5A20",
+    "nonzero_words": 2
+   },
+   {
+    "start": "0x008B5A24",
+    "end": "0x008B5A30",
+    "nonzero_words": 2
+   },
+   {
+    "start": "0x008B5A34",
+    "end": "0x008B5A40",
+    "nonzero_words": 2
+   },
+   {
+    "start": "0x008B5A44",
+    "end": "0x008B5A50",
+    "nonzero_words": 2
+   },
+   {
+    "start": "0x008B5A54",
+    "end": "0x008B5A80",
+    "nonzero_words": 8
+   },
+   {
+    "start": "0x008B5A8C",
+    "end": "0x008B5AA0",
+    "nonzero_words": 4
+   },
+   {
+    "start": "0x008B5AA4",
+    "end": "0x008B5AE0",
+    "nonzero_words": 11
+   },
+   {
+    "start": "0x008B5AE4",
+    "end": "0x008B5AF0",
+    "nonzero_words": 2
+   },
+   {
+    "start": "0x008B5AF4",
+    "end": "0x008B5B00",
+    "nonzero_words": 2
+   },
+   {
+    "start": "0x008B5B04",
+    "end": "0x008B5B10",
+    "nonzero_words": 2
+   },
+   {
+    "start": "0x008B5B14",
+    "end": "0x008B5B20",
+    "nonzero_words": 2
+   },
+   {
+    "start": "0x008B5B24",
+    "end": "0x008B5B40",
+    "nonzero_words": 4
+   },
+   {
+    "start": "0x008B5B44",
+    "end": "0x008B5B60",
+    "nonzero_words": 6
+   },
+   {
+    "start": "0x008B5B64",
+    "end": "0x008B5B70",
+    "nonzero_words": 2
+   },
+   {
+    "start": "0x008B5B74",
+    "end": "0x008B5B80",
+    "nonzero_words": 2
+   },
+   {
+    "start": "0x008B5B84",
+    "end": "0x008B6948",
+    "nonzero_words": 649
+   },
+   {
+    "start": "0x008B6958",
+    "end": "0x008B6968",
+    "nonzero_words": 3
+   },
+   {
+    "start": "0x008B69C8",
+    "end": "0x008B75B4",
+    "nonzero_words": 488
+   },
+   {
+    "start": "0x008B75C4",
+    "end": "0x008B75D4",
+    "nonzero_words": 4
+   },
+   {
+    "start": "0x008B75D8",
+    "end": "0x008B7BB8",
+    "nonzero_words": 39
+   },
+   {
+    "start": "0x008B7BC0",
+    "end": "0x008BDE30",
+    "nonzero_words": 5647
+   },
+   {
+    "start": "0x008BDE34",
+    "end": "0x008BDF40",
+    "nonzero_words": 32
+   },
+   {
+    "start": "0x008BDF44",
+    "end": "0x008BE050",
+    "nonzero_words": 31
+   },
+   {
+    "start": "0x008BE054",
+    "end": "0x008BE490",
+    "nonzero_words": 162
+   },
+   {
+    "start": "0x008BE494",
+    "end": "0x008C0CE0",
+    "nonzero_words": 1206
+   },
+   {
+    "start": "0x008C0CE8",
+    "end": "0x008C1610",
+    "nonzero_words": 393
+   },
+   {
+    "start": "0x008C1620",
+    "end": "0x008C9178",
+    "nonzero_words": 6443
+   },
+   {
+    "start": "0x008C9180",
+    "end": "0x008D38A0",
+    "nonzero_words": 8134
+   },
+   {
+    "start": "0x008D38E0",
+    "end": "0x008D3900",
+    "nonzero_words": 5
+   },
+   {
+    "start": "0x008D3908",
+    "end": "0x008D3920",
+    "nonzero_words": 3
+   },
+   {
+    "start": "0x008D3928",
+    "end": "0x008D3AC0",
+    "nonzero_words": 75
+   },
+   {
+    "start": "0x008D3B08",
+    "end": "0x008D3B40",
+    "nonzero_words": 8
+   },
+   {
+    "start": "0x008D3B48",
+    "end": "0x008D3BC0",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x008D3BCC",
+    "end": "0x008D6170",
+    "nonzero_words": 1696
+   },
+   {
+    "start": "0x008D6198",
+    "end": "0x008D61F0",
+    "nonzero_words": 15
+   },
+   {
+    "start": "0x008D61F4",
+    "end": "0x008D64C8",
+    "nonzero_words": 103
+   },
+   {
+    "start": "0x008D64D8",
+    "end": "0x008D6538",
+    "nonzero_words": 24
+   },
+   {
+    "start": "0x008D6558",
+    "end": "0x008D6568",
+    "nonzero_words": 4
+   },
+   {
+    "start": "0x008D656C",
+    "end": "0x008D6578",
+    "nonzero_words": 3
+   },
+   {
+    "start": "0x008D6590",
+    "end": "0x008D6690",
+    "nonzero_words": 43
+   },
+   {
+    "start": "0x008D66A0",
+    "end": "0x008D66A8",
+    "nonzero_words": 1
+   },
+   {
+    "start": "0x008D66AC",
+    "end": "0x008D66C8",
+    "nonzero_words": 7
+   },
+   {
+    "start": "0x008D66CC",
+    "end": "0x008D66F8",
+    "nonzero_words": 7
+   },
+   {
+    "start": "0x008D66FC",
+    "end": "0x008D6718",
+    "nonzero_words": 7
+   },
+   {
+    "start": "0x008D6720",
+    "end": "0x008D6738",
+    "nonzero_words": 6
+   },
+   {
+    "start": "0x008D6748",
+    "end": "0x008D6768",
+    "nonzero_words": 8
+   },
+   {
+    "start": "0x008D6788",
+    "end": "0x008D6798",
+    "nonzero_words": 4
+   },
+   {
+    "start": "0x008D67A8",
+    "end": "0x008D67B8",
+    "nonzero_words": 4
+   },
+   {
+    "start": "0x008D67C4",
+    "end": "0x008D67D8",
+    "nonzero_words": 5
+   },
+   {
+    "start": "0x008D67EC",
+    "end": "0x008D67F8",
+    "nonzero_words": 3
+   },
+   {
+    "start": "0x008D681C",
+    "end": "0x008D6840",
+    "nonzero_words": 7
+   },
+   {
+    "start": "0x008D6850",
+    "end": "0x008D6878",
+    "nonzero_words": 9
+   },
+   {
+    "start": "0x008D6898",
+    "end": "0x008D6908",
+    "nonzero_words": 25
+   },
+   {
+    "start": "0x008D6918",
+    "end": "0x008D6A88",
+    "nonzero_words": 68
+   },
+   {
+    "start": "0x008D6AA0",
+    "end": "0x008D6AC8",
+    "nonzero_words": 9
+   },
+   {
+    "start": "0x008D6AE8",
+    "end": "0x008D6AF8",
+    "nonzero_words": 4
+   },
+   {
+    "start": "0x008D6B28",
+    "end": "0x008D6B90",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x008D6B9C",
+    "end": "0x008D6BB0",
+    "nonzero_words": 2
+   },
+   {
+    "start": "0x008D6BC0",
+    "end": "0x008D6BD0",
+    "nonzero_words": 1
+   },
+   {
+    "start": "0x008D6BDC",
+    "end": "0x008D6BE8",
+    "nonzero_words": 2
+   },
+   {
+    "start": "0x008D6BF8",
+    "end": "0x008D6C58",
+    "nonzero_words": 17
+   },
+   {
+    "start": "0x008D6C74",
+    "end": "0x008D6D28",
+    "nonzero_words": 35
+   },
+   {
+    "start": "0x008D6D48",
+    "end": "0x008D6D58",
+    "nonzero_words": 4
+   },
+   {
+    "start": "0x008D6D68",
+    "end": "0x008D6D88",
+    "nonzero_words": 8
+   },
+   {
+    "start": "0x008D6D9C",
+    "end": "0x008D6E58",
+    "nonzero_words": 36
+   },
+   {
+    "start": "0x008D6E5C",
+    "end": "0x008D6E68",
+    "nonzero_words": 3
+   },
+   {
+    "start": "0x008D6E88",
+    "end": "0x008D6EA8",
+    "nonzero_words": 8
+   },
+   {
+    "start": "0x008D6EB8",
+    "end": "0x008D6F48",
+    "nonzero_words": 32
+   },
+   {
+    "start": "0x008D6F68",
+    "end": "0x008D6FA8",
+    "nonzero_words": 16
+   },
+   {
+    "start": "0x008D6FAC",
+    "end": "0x008D6FB8",
+    "nonzero_words": 3
+   },
+   {
+    "start": "0x008D6FBC",
+    "end": "0x008D6FC8",
+    "nonzero_words": 3
+   },
+   {
+    "start": "0x008D6FCC",
+    "end": "0x008D6FD8",
+    "nonzero_words": 3
+   },
+   {
+    "start": "0x008D6FE8",
+    "end": "0x008D7028",
+    "nonzero_words": 16
+   },
+   {
+    "start": "0x008D703C",
+    "end": "0x008D7058",
+    "nonzero_words": 7
+   },
+   {
+    "start": "0x008D705C",
+    "end": "0x008D7068",
+    "nonzero_words": 3
+   },
+   {
+    "start": "0x008D7078",
+    "end": "0x008D7118",
+    "nonzero_words": 40
+   },
+   {
+    "start": "0x008D711C",
+    "end": "0x008D7128",
+    "nonzero_words": 3
+   },
+   {
+    "start": "0x008D7180",
+    "end": "0x008D71B8",
+    "nonzero_words": 13
+   },
+   {
+    "start": "0x008D71D8",
+    "end": "0x008D7208",
+    "nonzero_words": 9
+   },
+   {
+    "start": "0x008D7240",
+    "end": "0x008D7278",
+    "nonzero_words": 10
+   },
+   {
+    "start": "0x008D72C0",
+    "end": "0x008D72F8",
+    "nonzero_words": 10
+   },
+   {
+    "start": "0x008D7308",
+    "end": "0x008D7338",
+    "nonzero_words": 9
+   },
+   {
+    "start": "0x008D7350",
+    "end": "0x008D7368",
+    "nonzero_words": 5
+   },
+   {
+    "start": "0x008D7390",
+    "end": "0x008D73D8",
+    "nonzero_words": 14
+   },
+   {
+    "start": "0x008D73DC",
+    "end": "0x008D7408",
+    "nonzero_words": 8
+   },
+   {
+    "start": "0x008D740C",
+    "end": "0x008D74A8",
+    "nonzero_words": 32
+   },
+   {
+    "start": "0x008D74AC",
+    "end": "0x008D74B8",
+    "nonzero_words": 3
+   },
+   {
+    "start": "0x008D74BC",
+    "end": "0x008D74C8",
+    "nonzero_words": 3
+   },
+   {
+    "start": "0x008D74CC",
+    "end": "0x008D7550",
+    "nonzero_words": 30
+   },
+   {
+    "start": "0x008D7554",
+    "end": "0x008D75A8",
+    "nonzero_words": 19
+   },
+   {
+    "start": "0x008D75AC",
+    "end": "0x008DAA10",
+    "nonzero_words": 2073
+   },
+   {
+    "start": "0x008DAA18",
+    "end": "0x008DAA30",
+    "nonzero_words": 3
+   },
+   {
+    "start": "0x008DAA40",
+    "end": "0x008DAA50",
+    "nonzero_words": 2
+   },
+   {
+    "start": "0x008DAA58",
+    "end": "0x008DAA70",
+    "nonzero_words": 3
+   },
+   {
+    "start": "0x008DAA98",
+    "end": "0x008DAAA0",
+    "nonzero_words": 2
+   },
+   {
+    "start": "0x008DAAB0",
+    "end": "0x008DAAB8",
+    "nonzero_words": 2
+   },
+   {
+    "start": "0x008DAAC8",
+    "end": "0x008DAAD0",
+    "nonzero_words": 2
+   },
+   {
+    "start": "0x008DAAE4",
+    "end": "0x008DAAF0",
+    "nonzero_words": 1
+   },
+   {
+    "start": "0x008DAAF8",
+    "end": "0x008DAB10",
+    "nonzero_words": 3
+   },
+   {
+    "start": "0x008DAB18",
+    "end": "0x008DAB30",
+    "nonzero_words": 3
+   },
+   {
+    "start": "0x008DAB40",
+    "end": "0x008DAB50",
+    "nonzero_words": 2
+   },
+   {
+    "start": "0x008DAB58",
+    "end": "0x008DAB70",
+    "nonzero_words": 3
+   },
+   {
+    "start": "0x008DAB78",
+    "end": "0x008DAB90",
+    "nonzero_words": 3
+   },
+   {
+    "start": "0x008DABA0",
+    "end": "0x008DABB0",
+    "nonzero_words": 3
+   },
+   {
+    "start": "0x008DABD8",
+    "end": "0x008DAC10",
+    "nonzero_words": 7
+   },
+   {
+    "start": "0x008DAC18",
+    "end": "0x008DAC38",
+    "nonzero_words": 4
+   },
+   {
+    "start": "0x008DAC48",
+    "end": "0x008DAC50",
+    "nonzero_words": 2
+   },
+   {
+    "start": "0x008DAC60",
+    "end": "0x008DAC70",
+    "nonzero_words": 2
+   },
+   {
+    "start": "0x008DAC78",
+    "end": "0x008DAC90",
+    "nonzero_words": 3
+   },
+   {
+    "start": "0x008DACA0",
+    "end": "0x008DAE10",
+    "nonzero_words": 63
+   },
+   {
+    "start": "0x008DAE14",
+    "end": "0x008DAE18",
+    "nonzero_words": 1
+   },
+   {
+    "start": "0x008DAE1C",
+    "end": "0x008DAE28",
+    "nonzero_words": 2
+   },
+   {
+    "start": "0x008DD374",
+    "end": "0x008E1328",
+    "nonzero_words": 603
+   },
+   {
+    "start": "0x008E132C",
+    "end": "0x008E2750",
+    "nonzero_words": 845
+   },
+   {
+    "start": "0x008E2758",
+    "end": "0x008E2778",
+    "nonzero_words": 4
+   },
+   {
+    "start": "0x008E2788",
+    "end": "0x008E3D30",
+    "nonzero_words": 1343
+   },
+   {
+    "start": "0x008E3D3C",
+    "end": "0x008E3EC0",
+    "nonzero_words": 85
+   },
+   {
+    "start": "0x008E3ED0",
+    "end": "0x008E3FC0",
+    "nonzero_words": 50
+   },
+   {
+    "start": "0x008E3FC8",
+    "end": "0x008E4060",
+    "nonzero_words": 38
+   },
+   {
+    "start": "0x008E4080",
+    "end": "0x008E40A0",
+    "nonzero_words": 6
+   },
+   {
+    "start": "0x008E40C8",
+    "end": "0x008E4150",
+    "nonzero_words": 34
+   },
+   {
+    "start": "0x008E4158",
+    "end": "0x008E41B0",
+    "nonzero_words": 22
+   },
+   {
+    "start": "0x008E4370",
+    "end": "0x008E43B0",
+    "nonzero_words": 14
+   },
+   {
+    "start": "0x008E4500",
+    "end": "0x008E4560",
+    "nonzero_words": 22
+   },
+   {
+    "start": "0x008E4570",
+    "end": "0x008E45D0",
+    "nonzero_words": 24
+   },
+   {
+    "start": "0x008E45F8",
+    "end": "0x008E4620",
+    "nonzero_words": 8
+   },
+   {
+    "start": "0x008E4990",
+    "end": "0x008E4E78",
+    "nonzero_words": 249
+   },
+   {
+    "start": "0x008E6350",
+    "end": "0x008E8358",
+    "nonzero_words": 981
+   },
+   {
+    "start": "0x008E8360",
+    "end": "0x008E9F48",
+    "nonzero_words": 1683
+   },
+   {
+    "start": "0x008E9F50",
+    "end": "0x008EA080",
+    "nonzero_words": 22
+   }
+  ]
+ },
+ "ADV.BIN": {
+  "functions": 31949,
+  "span": [
+   "0x006C6D80",
+   "0x008BB378"
+  ],
+  "covered_bytes": 1640600,
+  "unlifted_functions": 910,
+  "truncated_functions": 0,
+  "mismatched_functions": 0,
+  "nonzero_gaps": [
+   {
+    "start": "0x006D5F68",
+    "end": "0x006D605C",
+    "nonzero_words": 41
+   },
+   {
+    "start": "0x006D9890",
+    "end": "0x006D98BC",
+    "nonzero_words": 9
+   },
+   {
+    "start": "0x006DA6C0",
+    "end": "0x006DA6EC",
+    "nonzero_words": 9
+   },
+   {
+    "start": "0x006DADD0",
+    "end": "0x006DADFC",
+    "nonzero_words": 9
+   },
+   {
+    "start": "0x006DB3D8",
+    "end": "0x006DB40C",
+    "nonzero_words": 9
+   },
+   {
+    "start": "0x006DC4F0",
+    "end": "0x006DC51C",
+    "nonzero_words": 9
+   },
+   {
+    "start": "0x006DC8F0",
+    "end": "0x006DC91C",
+    "nonzero_words": 9
+   },
+   {
+    "start": "0x006DD850",
+    "end": "0x006DD87C",
+    "nonzero_words": 9
+   },
+   {
+    "start": "0x006DDDF0",
+    "end": "0x006DDE1C",
+    "nonzero_words": 9
+   },
+   {
+    "start": "0x006DE0C0",
+    "end": "0x006DE0EC",
+    "nonzero_words": 9
+   },
+   {
+    "start": "0x006DE390",
+    "end": "0x006DE3BC",
+    "nonzero_words": 9
+   },
+   {
+    "start": "0x006E30D0",
+    "end": "0x006E30FC",
+    "nonzero_words": 9
+   },
+   {
+    "start": "0x006E3114",
+    "end": "0x006E3150",
+    "nonzero_words": 10
+   },
+   {
+    "start": "0x006E3168",
+    "end": "0x006E31A0",
+    "nonzero_words": 10
+   },
+   {
+    "start": "0x006EAD14",
+    "end": "0x006EAD4C",
+    "nonzero_words": 9
+   },
+   {
+    "start": "0x0073F508",
+    "end": "0x0073F540",
+    "nonzero_words": 10
+   },
+   {
+    "start": "0x007E49BC",
+    "end": "0x007E4A20",
+    "nonzero_words": 12
+   },
+   {
+    "start": "0x0080A5F8",
+    "end": "0x0080A608",
+    "nonzero_words": 2
+   },
+   {
+    "start": "0x0081E224",
+    "end": "0x0081F8B0",
+    "nonzero_words": 1110
+   },
+   {
+    "start": "0x0081F8B4",
+    "end": "0x0081F9B8",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x0081F9BC",
+    "end": "0x0081FB18",
+    "nonzero_words": 33
+   },
+   {
+    "start": "0x0081FB1C",
+    "end": "0x0081FC20",
+    "nonzero_words": 22
+   },
+   {
+    "start": "0x0081FC24",
+    "end": "0x0081FD28",
+    "nonzero_words": 25
+   },
+   {
+    "start": "0x0081FD2C",
+    "end": "0x0081FE88",
+    "nonzero_words": 33
+   },
+   {
+    "start": "0x0081FE8C",
+    "end": "0x0081FF90",
+    "nonzero_words": 22
+   },
+   {
+    "start": "0x0081FF94",
+    "end": "0x00820760",
+    "nonzero_words": 340
+   },
+   {
+    "start": "0x00820764",
+    "end": "0x00820868",
+    "nonzero_words": 22
+   },
+   {
+    "start": "0x0082086C",
+    "end": "0x00820970",
+    "nonzero_words": 22
+   },
+   {
+    "start": "0x00820974",
+    "end": "0x00820A78",
+    "nonzero_words": 23
+   },
+   {
+    "start": "0x00820A7C",
+    "end": "0x00820B80",
+    "nonzero_words": 25
+   },
+   {
+    "start": "0x00820B84",
+    "end": "0x00820CE0",
+    "nonzero_words": 38
+   },
+   {
+    "start": "0x00820CE4",
+    "end": "0x00820DE8",
+    "nonzero_words": 22
+   },
+   {
+    "start": "0x00820DEC",
+    "end": "0x00820EF0",
+    "nonzero_words": 23
+   },
+   {
+    "start": "0x00820EF4",
+    "end": "0x00820FF8",
+    "nonzero_words": 23
+   },
+   {
+    "start": "0x00820FFC",
+    "end": "0x00821100",
+    "nonzero_words": 22
+   },
+   {
+    "start": "0x00821104",
+    "end": "0x00821208",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x0082120C",
+    "end": "0x00821310",
+    "nonzero_words": 22
+   },
+   {
+    "start": "0x00821314",
+    "end": "0x00821418",
+    "nonzero_words": 22
+   },
+   {
+    "start": "0x0082141C",
+    "end": "0x00821520",
+    "nonzero_words": 23
+   },
+   {
+    "start": "0x00821524",
+    "end": "0x00821628",
+    "nonzero_words": 20
+   },
+   {
+    "start": "0x0082162C",
+    "end": "0x008217E0",
+    "nonzero_words": 36
+   },
+   {
+    "start": "0x008217E4",
+    "end": "0x008218E8",
+    "nonzero_words": 22
+   },
+   {
+    "start": "0x008218EC",
+    "end": "0x008219F0",
+    "nonzero_words": 22
+   },
+   {
+    "start": "0x008219F4",
+    "end": "0x00821AF8",
+    "nonzero_words": 23
+   },
+   {
+    "start": "0x00821AFC",
+    "end": "0x00821CB0",
+    "nonzero_words": 54
+   },
+   {
+    "start": "0x00821CB4",
+    "end": "0x00821E10",
+    "nonzero_words": 33
+   },
+   {
+    "start": "0x00821E14",
+    "end": "0x00821F18",
+    "nonzero_words": 22
+   },
+   {
+    "start": "0x00821F1C",
+    "end": "0x00822020",
+    "nonzero_words": 22
+   },
+   {
+    "start": "0x00822024",
+    "end": "0x00822128",
+    "nonzero_words": 23
+   },
+   {
+    "start": "0x0082212C",
+    "end": "0x00822230",
+    "nonzero_words": 24
+   },
+   {
+    "start": "0x00822234",
+    "end": "0x00823090",
+    "nonzero_words": 637
+   },
+   {
+    "start": "0x00823094",
+    "end": "0x00823198",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x0082319C",
+    "end": "0x008232A0",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x008232A4",
+    "end": "0x008233A8",
+    "nonzero_words": 24
+   },
+   {
+    "start": "0x008233AC",
+    "end": "0x008234B0",
+    "nonzero_words": 19
+   },
+   {
+    "start": "0x008234B4",
+    "end": "0x008235B8",
+    "nonzero_words": 18
+   },
+   {
+    "start": "0x008235BC",
+    "end": "0x008236C0",
+    "nonzero_words": 18
+   },
+   {
+    "start": "0x008236C4",
+    "end": "0x008237C8",
+    "nonzero_words": 22
+   },
+   {
+    "start": "0x008237CC",
+    "end": "0x008238D0",
+    "nonzero_words": 24
+   },
+   {
+    "start": "0x008238D4",
+    "end": "0x008239D8",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x008239DC",
+    "end": "0x00823AE0",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x00823AE4",
+    "end": "0x00823BE8",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x00823BEC",
+    "end": "0x00823CF0",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x00823CF4",
+    "end": "0x00823DF8",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x00823DFC",
+    "end": "0x00823F00",
+    "nonzero_words": 22
+   },
+   {
+    "start": "0x00823F04",
+    "end": "0x00824008",
+    "nonzero_words": 22
+   },
+   {
+    "start": "0x0082400C",
+    "end": "0x00824110",
+    "nonzero_words": 20
+   },
+   {
+    "start": "0x00824114",
+    "end": "0x00824218",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x0082421C",
+    "end": "0x00824320",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x00824324",
+    "end": "0x00824428",
+    "nonzero_words": 22
+   },
+   {
+    "start": "0x0082442C",
+    "end": "0x00824530",
+    "nonzero_words": 23
+   },
+   {
+    "start": "0x00824534",
+    "end": "0x00824638",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x0082463C",
+    "end": "0x00824740",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x00824744",
+    "end": "0x00824848",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x0082484C",
+    "end": "0x00824950",
+    "nonzero_words": 22
+   },
+   {
+    "start": "0x00824954",
+    "end": "0x00824A58",
+    "nonzero_words": 19
+   },
+   {
+    "start": "0x00824A5C",
+    "end": "0x00825980",
+    "nonzero_words": 650
+   },
+   {
+    "start": "0x00825984",
+    "end": "0x00825A88",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x00825A8C",
+    "end": "0x00825B90",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x00825B94",
+    "end": "0x00825C98",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x00825C9C",
+    "end": "0x00825DA0",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x00825DA4",
+    "end": "0x00825EA8",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x00825EAC",
+    "end": "0x00825FB0",
+    "nonzero_words": 20
+   },
+   {
+    "start": "0x00825FB4",
+    "end": "0x008260B8",
+    "nonzero_words": 20
+   },
+   {
+    "start": "0x008260BC",
+    "end": "0x00826630",
+    "nonzero_words": 243
+   },
+   {
+    "start": "0x00826634",
+    "end": "0x00826738",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x0082673C",
+    "end": "0x00826840",
+    "nonzero_words": 23
+   },
+   {
+    "start": "0x00826844",
+    "end": "0x00826948",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x0082694C",
+    "end": "0x00826A50",
+    "nonzero_words": 23
+   },
+   {
+    "start": "0x00826A54",
+    "end": "0x00826B58",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x00826B5C",
+    "end": "0x00826C60",
+    "nonzero_words": 23
+   },
+   {
+    "start": "0x00826C64",
+    "end": "0x00826D68",
+    "nonzero_words": 20
+   },
+   {
+    "start": "0x00826D6C",
+    "end": "0x00826E70",
+    "nonzero_words": 20
+   },
+   {
+    "start": "0x00826E74",
+    "end": "0x00827450",
+    "nonzero_words": 250
+   },
+   {
+    "start": "0x00827454",
+    "end": "0x00827558",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x0082755C",
+    "end": "0x00827660",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x00827664",
+    "end": "0x00827768",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x0082776C",
+    "end": "0x00827870",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x00827874",
+    "end": "0x00827978",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x0082797C",
+    "end": "0x00827A80",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x00827A84",
+    "end": "0x00827B88",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x00827B8C",
+    "end": "0x00827C90",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x00827C94",
+    "end": "0x00828378",
+    "nonzero_words": 275
+   },
+   {
+    "start": "0x0082837C",
+    "end": "0x00828480",
+    "nonzero_words": 22
+   },
+   {
+    "start": "0x00828484",
+    "end": "0x00828588",
+    "nonzero_words": 22
+   },
+   {
+    "start": "0x0082858C",
+    "end": "0x00828690",
+    "nonzero_words": 20
+   },
+   {
+    "start": "0x00828694",
+    "end": "0x00828798",
+    "nonzero_words": 22
+   },
+   {
+    "start": "0x0082879C",
+    "end": "0x008288A0",
+    "nonzero_words": 20
+   },
+   {
+    "start": "0x008288A4",
+    "end": "0x008289A8",
+    "nonzero_words": 20
+   },
+   {
+    "start": "0x008289AC",
+    "end": "0x00828AB0",
+    "nonzero_words": 20
+   },
+   {
+    "start": "0x00828AB4",
+    "end": "0x008290E0",
+    "nonzero_words": 272
+   },
+   {
+    "start": "0x008290E4",
+    "end": "0x00829348",
+    "nonzero_words": 57
+   },
+   {
+    "start": "0x0082934C",
+    "end": "0x008295B0",
+    "nonzero_words": 54
+   },
+   {
+    "start": "0x008295B4",
+    "end": "0x00829710",
+    "nonzero_words": 37
+   },
+   {
+    "start": "0x00829714",
+    "end": "0x00829870",
+    "nonzero_words": 34
+   },
+   {
+    "start": "0x00829874",
+    "end": "0x00829978",
+    "nonzero_words": 20
+   },
+   {
+    "start": "0x0082997C",
+    "end": "0x00829A80",
+    "nonzero_words": 20
+   },
+   {
+    "start": "0x00829A84",
+    "end": "0x00829B88",
+    "nonzero_words": 20
+   },
+   {
+    "start": "0x00829B8C",
+    "end": "0x0082A1E0",
+    "nonzero_words": 279
+   },
+   {
+    "start": "0x0082A1E4",
+    "end": "0x0082A2E8",
+    "nonzero_words": 22
+   },
+   {
+    "start": "0x0082A2EC",
+    "end": "0x0082A448",
+    "nonzero_words": 32
+   },
+   {
+    "start": "0x0082A44C",
+    "end": "0x0082A5A8",
+    "nonzero_words": 34
+   },
+   {
+    "start": "0x0082A5AC",
+    "end": "0x0082A6B0",
+    "nonzero_words": 19
+   },
+   {
+    "start": "0x0082A6B4",
+    "end": "0x0082A7B8",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x0082A7BC",
+    "end": "0x0082A8C0",
+    "nonzero_words": 20
+   },
+   {
+    "start": "0x0082A8C4",
+    "end": "0x0082A9C8",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x0082A9CC",
+    "end": "0x0082AAD0",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x0082AAD4",
+    "end": "0x0082B1A0",
+    "nonzero_words": 293
+   },
+   {
+    "start": "0x0082B1A4",
+    "end": "0x0082B2A8",
+    "nonzero_words": 22
+   },
+   {
+    "start": "0x0082B2AC",
+    "end": "0x0082B3B0",
+    "nonzero_words": 22
+   },
+   {
+    "start": "0x0082B3B4",
+    "end": "0x0082B4B8",
+    "nonzero_words": 24
+   },
+   {
+    "start": "0x0082B4BC",
+    "end": "0x0082B5C0",
+    "nonzero_words": 18
+   },
+   {
+    "start": "0x0082B5C4",
+    "end": "0x0082B6C8",
+    "nonzero_words": 24
+   },
+   {
+    "start": "0x0082B6CC",
+    "end": "0x0082B7D0",
+    "nonzero_words": 22
+   },
+   {
+    "start": "0x0082B7D4",
+    "end": "0x0082B8D8",
+    "nonzero_words": 23
+   },
+   {
+    "start": "0x0082B8DC",
+    "end": "0x0082B9E0",
+    "nonzero_words": 23
+   },
+   {
+    "start": "0x0082B9E4",
+    "end": "0x0082BAE8",
+    "nonzero_words": 22
+   },
+   {
+    "start": "0x0082BAEC",
+    "end": "0x0082C140",
+    "nonzero_words": 270
+   },
+   {
+    "start": "0x0082C144",
+    "end": "0x0082C248",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x0082C24C",
+    "end": "0x0082C350",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x0082C354",
+    "end": "0x0082C458",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x0082C45C",
+    "end": "0x0082C560",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x0082C564",
+    "end": "0x0082C668",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x0082C66C",
+    "end": "0x0082C770",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x0082C774",
+    "end": "0x0082C878",
+    "nonzero_words": 22
+   },
+   {
+    "start": "0x0082C87C",
+    "end": "0x0082C980",
+    "nonzero_words": 22
+   },
+   {
+    "start": "0x0082C984",
+    "end": "0x0082CFB0",
+    "nonzero_words": 283
+   },
+   {
+    "start": "0x0082CFB4",
+    "end": "0x0082D0B8",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x0082D0BC",
+    "end": "0x0082D1C0",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x0082D1C4",
+    "end": "0x0082D2C8",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x0082D2CC",
+    "end": "0x0082D3D0",
+    "nonzero_words": 23
+   },
+   {
+    "start": "0x0082D3D4",
+    "end": "0x0082D4D8",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x0082D4DC",
+    "end": "0x0082D5E0",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x0082D5E4",
+    "end": "0x0082D6E8",
+    "nonzero_words": 22
+   },
+   {
+    "start": "0x0082D6EC",
+    "end": "0x0082D7F0",
+    "nonzero_words": 22
+   },
+   {
+    "start": "0x0082D7F4",
+    "end": "0x0082D8F8",
+    "nonzero_words": 22
+   },
+   {
+    "start": "0x0082D8FC",
+    "end": "0x0082DFB0",
+    "nonzero_words": 283
+   },
+   {
+    "start": "0x0082DFB4",
+    "end": "0x0082E0B8",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x0082E0BC",
+    "end": "0x0082E1C0",
+    "nonzero_words": 24
+   },
+   {
+    "start": "0x0082E1C4",
+    "end": "0x0082E2C8",
+    "nonzero_words": 26
+   },
+   {
+    "start": "0x0082E2CC",
+    "end": "0x0082E3D0",
+    "nonzero_words": 24
+   },
+   {
+    "start": "0x0082E3D4",
+    "end": "0x0082E4D8",
+    "nonzero_words": 23
+   },
+   {
+    "start": "0x0082E4DC",
+    "end": "0x0082E5E0",
+    "nonzero_words": 20
+   },
+   {
+    "start": "0x0082E5E4",
+    "end": "0x0082E6E8",
+    "nonzero_words": 20
+   },
+   {
+    "start": "0x0082E6EC",
+    "end": "0x0082ED80",
+    "nonzero_words": 271
+   },
+   {
+    "start": "0x0082ED84",
+    "end": "0x0082EE88",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x0082EE8C",
+    "end": "0x0082EF90",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x0082EF94",
+    "end": "0x0082F098",
+    "nonzero_words": 23
+   },
+   {
+    "start": "0x0082F09C",
+    "end": "0x0082F1A0",
+    "nonzero_words": 23
+   },
+   {
+    "start": "0x0082F1A4",
+    "end": "0x0082F2A8",
+    "nonzero_words": 25
+   },
+   {
+    "start": "0x0082F2AC",
+    "end": "0x0082F3B0",
+    "nonzero_words": 22
+   },
+   {
+    "start": "0x0082F3B4",
+    "end": "0x0082F4B8",
+    "nonzero_words": 22
+   },
+   {
+    "start": "0x0082F4BC",
+    "end": "0x0082FA40",
+    "nonzero_words": 239
+   },
+   {
+    "start": "0x0082FA44",
+    "end": "0x0082FB48",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x0082FB4C",
+    "end": "0x0082FC50",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x0082FC54",
+    "end": "0x0082FD58",
+    "nonzero_words": 23
+   },
+   {
+    "start": "0x0082FD5C",
+    "end": "0x0082FE60",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x0082FE64",
+    "end": "0x00830120",
+    "nonzero_words": 87
+   },
+   {
+    "start": "0x00830124",
+    "end": "0x00830280",
+    "nonzero_words": 35
+   },
+   {
+    "start": "0x00830284",
+    "end": "0x00830388",
+    "nonzero_words": 20
+   },
+   {
+    "start": "0x0083038C",
+    "end": "0x00830490",
+    "nonzero_words": 20
+   },
+   {
+    "start": "0x00830494",
+    "end": "0x00830AB0",
+    "nonzero_words": 257
+   },
+   {
+    "start": "0x00830AB4",
+    "end": "0x00830BB8",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x00830BBC",
+    "end": "0x00830CC0",
+    "nonzero_words": 23
+   },
+   {
+    "start": "0x00830CC4",
+    "end": "0x00830DC8",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x00830DCC",
+    "end": "0x00830ED0",
+    "nonzero_words": 25
+   },
+   {
+    "start": "0x00830ED4",
+    "end": "0x00830FD8",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x00830FDC",
+    "end": "0x008310E0",
+    "nonzero_words": 23
+   },
+   {
+    "start": "0x008310E4",
+    "end": "0x008311E8",
+    "nonzero_words": 20
+   },
+   {
+    "start": "0x008311EC",
+    "end": "0x008312F0",
+    "nonzero_words": 20
+   },
+   {
+    "start": "0x008312F4",
+    "end": "0x008317B0",
+    "nonzero_words": 183
+   },
+   {
+    "start": "0x008317B4",
+    "end": "0x008318B8",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x008318BC",
+    "end": "0x008319C0",
+    "nonzero_words": 23
+   },
+   {
+    "start": "0x008319C4",
+    "end": "0x00831AC8",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x00831ACC",
+    "end": "0x00831BD0",
+    "nonzero_words": 25
+   },
+   {
+    "start": "0x00831BD4",
+    "end": "0x00831CD8",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x00831CDC",
+    "end": "0x00831DE0",
+    "nonzero_words": 23
+   },
+   {
+    "start": "0x00831DE4",
+    "end": "0x00831EE8",
+    "nonzero_words": 20
+   },
+   {
+    "start": "0x00831EEC",
+    "end": "0x00831FF0",
+    "nonzero_words": 20
+   },
+   {
+    "start": "0x00831FF4",
+    "end": "0x008325A0",
+    "nonzero_words": 240
+   },
+   {
+    "start": "0x008325A4",
+    "end": "0x008326A8",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x008326AC",
+    "end": "0x008327B0",
+    "nonzero_words": 23
+   },
+   {
+    "start": "0x008327B4",
+    "end": "0x008328B8",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x008328BC",
+    "end": "0x008329C0",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x008329C4",
+    "end": "0x00832AC8",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x00832ACC",
+    "end": "0x00832BD0",
+    "nonzero_words": 23
+   },
+   {
+    "start": "0x00832BD4",
+    "end": "0x00832CD8",
+    "nonzero_words": 20
+   },
+   {
+    "start": "0x00832CDC",
+    "end": "0x00833160",
+    "nonzero_words": 167
+   },
+   {
+    "start": "0x00833164",
+    "end": "0x00833268",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x0083326C",
+    "end": "0x00833370",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x00833374",
+    "end": "0x00833640",
+    "nonzero_words": 97
+   },
+   {
+    "start": "0x00833644",
+    "end": "0x00833748",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x0083374C",
+    "end": "0x00833850",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x00833854",
+    "end": "0x00833958",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x0083395C",
+    "end": "0x00833C80",
+    "nonzero_words": 119
+   },
+   {
+    "start": "0x00833C84",
+    "end": "0x00833D88",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x00833D8C",
+    "end": "0x00833E90",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x00833E94",
+    "end": "0x00833F98",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x00833F9C",
+    "end": "0x008342C0",
+    "nonzero_words": 120
+   },
+   {
+    "start": "0x008342C4",
+    "end": "0x008343C8",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x008343CC",
+    "end": "0x008344D0",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x008344D4",
+    "end": "0x008345D8",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x008345DC",
+    "end": "0x00834900",
+    "nonzero_words": 105
+   },
+   {
+    "start": "0x00834904",
+    "end": "0x00834A08",
+    "nonzero_words": 22
+   },
+   {
+    "start": "0x00834A0C",
+    "end": "0x00834B10",
+    "nonzero_words": 22
+   },
+   {
+    "start": "0x00834B14",
+    "end": "0x00834C18",
+    "nonzero_words": 22
+   },
+   {
+    "start": "0x00834C1C",
+    "end": "0x00834F40",
+    "nonzero_words": 119
+   },
+   {
+    "start": "0x00834F44",
+    "end": "0x00835048",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x0083504C",
+    "end": "0x00835150",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x00835154",
+    "end": "0x00835258",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x0083525C",
+    "end": "0x00835580",
+    "nonzero_words": 117
+   },
+   {
+    "start": "0x00835584",
+    "end": "0x00835688",
+    "nonzero_words": 22
+   },
+   {
+    "start": "0x0083568C",
+    "end": "0x00835790",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x00835794",
+    "end": "0x00835898",
+    "nonzero_words": 22
+   },
+   {
+    "start": "0x0083589C",
+    "end": "0x00835BC0",
+    "nonzero_words": 120
+   },
+   {
+    "start": "0x00835BC4",
+    "end": "0x00835CC8",
+    "nonzero_words": 22
+   },
+   {
+    "start": "0x00835CCC",
+    "end": "0x00835DD0",
+    "nonzero_words": 22
+   },
+   {
+    "start": "0x00835DD4",
+    "end": "0x00835ED8",
+    "nonzero_words": 22
+   },
+   {
+    "start": "0x00835EDC",
+    "end": "0x00836180",
+    "nonzero_words": 90
+   },
+   {
+    "start": "0x00836184",
+    "end": "0x00836288",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x0083628C",
+    "end": "0x00836390",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x00836394",
+    "end": "0x00836498",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x0083649C",
+    "end": "0x00836740",
+    "nonzero_words": 95
+   },
+   {
+    "start": "0x00836744",
+    "end": "0x00836848",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x0083684C",
+    "end": "0x00836950",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x00836954",
+    "end": "0x00836A58",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x00836A5C",
+    "end": "0x00836D00",
+    "nonzero_words": 96
+   },
+   {
+    "start": "0x00836D04",
+    "end": "0x00836E08",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x00836E0C",
+    "end": "0x00836F10",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x00836F14",
+    "end": "0x00837018",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x0083701C",
+    "end": "0x00837340",
+    "nonzero_words": 104
+   },
+   {
+    "start": "0x00837344",
+    "end": "0x00837448",
+    "nonzero_words": 22
+   },
+   {
+    "start": "0x0083744C",
+    "end": "0x00837550",
+    "nonzero_words": 22
+   },
+   {
+    "start": "0x00837554",
+    "end": "0x00837658",
+    "nonzero_words": 22
+   },
+   {
+    "start": "0x0083765C",
+    "end": "0x00837900",
+    "nonzero_words": 95
+   },
+   {
+    "start": "0x00837904",
+    "end": "0x00837A08",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x00837A0C",
+    "end": "0x00837B10",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x00837B14",
+    "end": "0x00837C18",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x00837C1C",
+    "end": "0x00837EC0",
+    "nonzero_words": 93
+   },
+   {
+    "start": "0x00837EC4",
+    "end": "0x00837FC8",
+    "nonzero_words": 22
+   },
+   {
+    "start": "0x00837FCC",
+    "end": "0x008380D0",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x008380D4",
+    "end": "0x008381D8",
+    "nonzero_words": 22
+   },
+   {
+    "start": "0x008381DC",
+    "end": "0x00838480",
+    "nonzero_words": 96
+   },
+   {
+    "start": "0x00838484",
+    "end": "0x00838588",
+    "nonzero_words": 22
+   },
+   {
+    "start": "0x0083858C",
+    "end": "0x00838690",
+    "nonzero_words": 22
+   },
+   {
+    "start": "0x00838694",
+    "end": "0x00838798",
+    "nonzero_words": 22
+   },
+   {
+    "start": "0x0083879C",
+    "end": "0x0083891C",
+    "nonzero_words": 36
+   },
+   {
+    "start": "0x00838A44",
+    "end": "0x00838B48",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x00838B4C",
+    "end": "0x00838C50",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x00838C54",
+    "end": "0x00838D58",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x00838D5C",
+    "end": "0x00839000",
+    "nonzero_words": 95
+   },
+   {
+    "start": "0x00839004",
+    "end": "0x00839108",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x0083910C",
+    "end": "0x00839210",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x00839214",
+    "end": "0x00839318",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x0083931C",
+    "end": "0x008395C0",
+    "nonzero_words": 96
+   },
+   {
+    "start": "0x008395C4",
+    "end": "0x008396C8",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x008396CC",
+    "end": "0x008397D0",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x008397D4",
+    "end": "0x008398D8",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x008398DC",
+    "end": "0x00839C00",
+    "nonzero_words": 105
+   },
+   {
+    "start": "0x00839C04",
+    "end": "0x00839D08",
+    "nonzero_words": 22
+   },
+   {
+    "start": "0x00839D0C",
+    "end": "0x00839E10",
+    "nonzero_words": 22
+   },
+   {
+    "start": "0x00839E14",
+    "end": "0x00839F18",
+    "nonzero_words": 22
+   },
+   {
+    "start": "0x00839F1C",
+    "end": "0x0083A240",
+    "nonzero_words": 120
+   },
+   {
+    "start": "0x0083A244",
+    "end": "0x0083A348",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x0083A34C",
+    "end": "0x0083A450",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x0083A454",
+    "end": "0x0083A558",
+    "nonzero_words": 23
+   },
+   {
+    "start": "0x0083A55C",
+    "end": "0x0083A800",
+    "nonzero_words": 86
+   },
+   {
+    "start": "0x0083A804",
+    "end": "0x0083A908",
+    "nonzero_words": 22
+   },
+   {
+    "start": "0x0083A90C",
+    "end": "0x0083AA10",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x0083AA14",
+    "end": "0x0083AB18",
+    "nonzero_words": 22
+   },
+   {
+    "start": "0x0083AB1C",
+    "end": "0x0083ADC0",
+    "nonzero_words": 96
+   },
+   {
+    "start": "0x0083ADC4",
+    "end": "0x0083AEC8",
+    "nonzero_words": 22
+   },
+   {
+    "start": "0x0083AECC",
+    "end": "0x0083AFD0",
+    "nonzero_words": 22
+   },
+   {
+    "start": "0x0083AFD4",
+    "end": "0x0083B0D8",
+    "nonzero_words": 22
+   },
+   {
+    "start": "0x0083B0DC",
+    "end": "0x0083B800",
+    "nonzero_words": 318
+   },
+   {
+    "start": "0x0083B804",
+    "end": "0x0083B908",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x0083B90C",
+    "end": "0x0083BA10",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x0083BA14",
+    "end": "0x0083BB18",
+    "nonzero_words": 20
+   },
+   {
+    "start": "0x0083BB1C",
+    "end": "0x0083BC20",
+    "nonzero_words": 23
+   },
+   {
+    "start": "0x0083BC24",
+    "end": "0x0083BD80",
+    "nonzero_words": 28
+   },
+   {
+    "start": "0x0083BD84",
+    "end": "0x0083BF38",
+    "nonzero_words": 43
+   },
+   {
+    "start": "0x0083BF3C",
+    "end": "0x0083C040",
+    "nonzero_words": 22
+   },
+   {
+    "start": "0x0083C044",
+    "end": "0x0083C148",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x0083C14C",
+    "end": "0x0083C250",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x0083C254",
+    "end": "0x0083C358",
+    "nonzero_words": 19
+   },
+   {
+    "start": "0x0083C35C",
+    "end": "0x0083C460",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x0083C464",
+    "end": "0x0083C5C0",
+    "nonzero_words": 36
+   },
+   {
+    "start": "0x0083C5C4",
+    "end": "0x0083C6C8",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x0083C6CC",
+    "end": "0x0083C7D0",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x0083C7D4",
+    "end": "0x0083C8D8",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x0083C8DC",
+    "end": "0x0083C9E0",
+    "nonzero_words": 19
+   },
+   {
+    "start": "0x0083C9E4",
+    "end": "0x0083CAE8",
+    "nonzero_words": 24
+   },
+   {
+    "start": "0x0083CAEC",
+    "end": "0x0083CBF0",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x0083CBF4",
+    "end": "0x0083CCF8",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x0083CCFC",
+    "end": "0x0083CE00",
+    "nonzero_words": 20
+   },
+   {
+    "start": "0x0083CE04",
+    "end": "0x0083CF08",
+    "nonzero_words": 20
+   },
+   {
+    "start": "0x0083CF0C",
+    "end": "0x0083D170",
+    "nonzero_words": 81
+   },
+   {
+    "start": "0x0083D174",
+    "end": "0x0083D278",
+    "nonzero_words": 20
+   },
+   {
+    "start": "0x0083D27C",
+    "end": "0x0083D380",
+    "nonzero_words": 20
+   },
+   {
+    "start": "0x0083D384",
+    "end": "0x0083D488",
+    "nonzero_words": 20
+   },
+   {
+    "start": "0x0083D48C",
+    "end": "0x0083D590",
+    "nonzero_words": 19
+   },
+   {
+    "start": "0x0083D594",
+    "end": "0x0083E3B0",
+    "nonzero_words": 590
+   },
+   {
+    "start": "0x0083E3B4",
+    "end": "0x0083E4B8",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x0083E4BC",
+    "end": "0x0083E5C0",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x0083E5C4",
+    "end": "0x0083E6C8",
+    "nonzero_words": 23
+   },
+   {
+    "start": "0x0083E6CC",
+    "end": "0x0083E9D0",
+    "nonzero_words": 109
+   },
+   {
+    "start": "0x0083E9D4",
+    "end": "0x0083EAD8",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x0083EADC",
+    "end": "0x0083EBE0",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x0083EBE4",
+    "end": "0x0083EEB0",
+    "nonzero_words": 100
+   },
+   {
+    "start": "0x0083EEB4",
+    "end": "0x0083EFB8",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x0083EFBC",
+    "end": "0x0083F0C0",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x0083F0C4",
+    "end": "0x0083F1C8",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x0083F1CC",
+    "end": "0x0083F500",
+    "nonzero_words": 116
+   },
+   {
+    "start": "0x0083F504",
+    "end": "0x0083F608",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x0083F60C",
+    "end": "0x0083F710",
+    "nonzero_words": 22
+   },
+   {
+    "start": "0x0083F714",
+    "end": "0x0083F818",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x0083F81C",
+    "end": "0x0083FB40",
+    "nonzero_words": 115
+   },
+   {
+    "start": "0x0083FB44",
+    "end": "0x0083FC48",
+    "nonzero_words": 22
+   },
+   {
+    "start": "0x0083FC4C",
+    "end": "0x0083FD50",
+    "nonzero_words": 22
+   },
+   {
+    "start": "0x0083FD54",
+    "end": "0x0083FE58",
+    "nonzero_words": 22
+   },
+   {
+    "start": "0x0083FE5C",
+    "end": "0x00840100",
+    "nonzero_words": 90
+   },
+   {
+    "start": "0x00840104",
+    "end": "0x00840208",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x0084020C",
+    "end": "0x00840310",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x00840314",
+    "end": "0x00840418",
+    "nonzero_words": 23
+   },
+   {
+    "start": "0x0084041C",
+    "end": "0x008406C0",
+    "nonzero_words": 92
+   },
+   {
+    "start": "0x008406C4",
+    "end": "0x008407C8",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x008407CC",
+    "end": "0x008408D0",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x008408D4",
+    "end": "0x00840B20",
+    "nonzero_words": 76
+   },
+   {
+    "start": "0x00840B24",
+    "end": "0x00840C28",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x00840C2C",
+    "end": "0x00840D30",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x00840D34",
+    "end": "0x00840E38",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x00840E3C",
+    "end": "0x008410E0",
+    "nonzero_words": 89
+   },
+   {
+    "start": "0x008410E4",
+    "end": "0x008411E8",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x008411EC",
+    "end": "0x008412F0",
+    "nonzero_words": 22
+   },
+   {
+    "start": "0x008412F4",
+    "end": "0x008413F8",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x008413FC",
+    "end": "0x008416A0",
+    "nonzero_words": 91
+   },
+   {
+    "start": "0x008416A4",
+    "end": "0x008417A8",
+    "nonzero_words": 22
+   },
+   {
+    "start": "0x008417AC",
+    "end": "0x008418B0",
+    "nonzero_words": 22
+   },
+   {
+    "start": "0x008418B4",
+    "end": "0x008419B8",
+    "nonzero_words": 22
+   },
+   {
+    "start": "0x008419BC",
+    "end": "0x00841C60",
+    "nonzero_words": 90
+   },
+   {
+    "start": "0x00841C64",
+    "end": "0x00841D68",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x00841D6C",
+    "end": "0x00841E70",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x00841E74",
+    "end": "0x00841F78",
+    "nonzero_words": 23
+   },
+   {
+    "start": "0x00841F7C",
+    "end": "0x00842220",
+    "nonzero_words": 92
+   },
+   {
+    "start": "0x00842224",
+    "end": "0x00842328",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x0084232C",
+    "end": "0x00842430",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x00842434",
+    "end": "0x00842680",
+    "nonzero_words": 76
+   },
+   {
+    "start": "0x00842684",
+    "end": "0x00842788",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x0084278C",
+    "end": "0x00842890",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x00842894",
+    "end": "0x00842998",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x0084299C",
+    "end": "0x00842C40",
+    "nonzero_words": 89
+   },
+   {
+    "start": "0x00842C44",
+    "end": "0x00842D48",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x00842D4C",
+    "end": "0x00842E50",
+    "nonzero_words": 22
+   },
+   {
+    "start": "0x00842E54",
+    "end": "0x00842F58",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x00842F5C",
+    "end": "0x00843200",
+    "nonzero_words": 91
+   },
+   {
+    "start": "0x00843204",
+    "end": "0x00843308",
+    "nonzero_words": 22
+   },
+   {
+    "start": "0x0084330C",
+    "end": "0x00843410",
+    "nonzero_words": 22
+   },
+   {
+    "start": "0x00843414",
+    "end": "0x00843518",
+    "nonzero_words": 22
+   },
+   {
+    "start": "0x0084351C",
+    "end": "0x00843840",
+    "nonzero_words": 114
+   },
+   {
+    "start": "0x00843844",
+    "end": "0x00843948",
+    "nonzero_words": 25
+   },
+   {
+    "start": "0x0084394C",
+    "end": "0x00843A50",
+    "nonzero_words": 25
+   },
+   {
+    "start": "0x00843A54",
+    "end": "0x00843B58",
+    "nonzero_words": 25
+   },
+   {
+    "start": "0x00843B5C",
+    "end": "0x00843EA0",
+    "nonzero_words": 123
+   },
+   {
+    "start": "0x00843EA4",
+    "end": "0x00843FA8",
+    "nonzero_words": 22
+   },
+   {
+    "start": "0x00843FAC",
+    "end": "0x008440B0",
+    "nonzero_words": 22
+   },
+   {
+    "start": "0x008440B4",
+    "end": "0x008441B8",
+    "nonzero_words": 25
+   },
+   {
+    "start": "0x008441BC",
+    "end": "0x00844530",
+    "nonzero_words": 130
+   },
+   {
+    "start": "0x00844534",
+    "end": "0x00844638",
+    "nonzero_words": 22
+   },
+   {
+    "start": "0x0084463C",
+    "end": "0x00844870",
+    "nonzero_words": 72
+   },
+   {
+    "start": "0x00844874",
+    "end": "0x00844978",
+    "nonzero_words": 25
+   },
+   {
+    "start": "0x0084497C",
+    "end": "0x00844BB0",
+    "nonzero_words": 67
+   },
+   {
+    "start": "0x00844BB4",
+    "end": "0x00844CB8",
+    "nonzero_words": 22
+   },
+   {
+    "start": "0x00844CBC",
+    "end": "0x00844F20",
+    "nonzero_words": 76
+   },
+   {
+    "start": "0x00844F24",
+    "end": "0x00845028",
+    "nonzero_words": 23
+   },
+   {
+    "start": "0x0084502C",
+    "end": "0x00845130",
+    "nonzero_words": 23
+   },
+   {
+    "start": "0x00845134",
+    "end": "0x00845238",
+    "nonzero_words": 23
+   },
+   {
+    "start": "0x0084523C",
+    "end": "0x00845510",
+    "nonzero_words": 80
+   },
+   {
+    "start": "0x00845514",
+    "end": "0x00845618",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x0084561C",
+    "end": "0x00845720",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x00845724",
+    "end": "0x00845828",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x0084582C",
+    "end": "0x00845AD0",
+    "nonzero_words": 89
+   },
+   {
+    "start": "0x00845AD4",
+    "end": "0x00845BD8",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x00845BDC",
+    "end": "0x00845CE0",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x00845CE4",
+    "end": "0x00845DE8",
+    "nonzero_words": 23
+   },
+   {
+    "start": "0x00845DEC",
+    "end": "0x00846090",
+    "nonzero_words": 94
+   },
+   {
+    "start": "0x00846094",
+    "end": "0x00846198",
+    "nonzero_words": 22
+   },
+   {
+    "start": "0x0084619C",
+    "end": "0x008462A0",
+    "nonzero_words": 22
+   },
+   {
+    "start": "0x008462A4",
+    "end": "0x008463A8",
+    "nonzero_words": 22
+   },
+   {
+    "start": "0x008463AC",
+    "end": "0x00846650",
+    "nonzero_words": 90
+   },
+   {
+    "start": "0x00846654",
+    "end": "0x00846758",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x0084675C",
+    "end": "0x00846860",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x00846864",
+    "end": "0x00846968",
+    "nonzero_words": 23
+   },
+   {
+    "start": "0x0084696C",
+    "end": "0x00846C10",
+    "nonzero_words": 94
+   },
+   {
+    "start": "0x00846C14",
+    "end": "0x00846D18",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x00846D1C",
+    "end": "0x00846E20",
+    "nonzero_words": 22
+   },
+   {
+    "start": "0x00846E24",
+    "end": "0x00846F28",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x00846F2C",
+    "end": "0x00847320",
+    "nonzero_words": 173
+   },
+   {
+    "start": "0x00847324",
+    "end": "0x00847428",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x0084742C",
+    "end": "0x00847530",
+    "nonzero_words": 23
+   },
+   {
+    "start": "0x00847534",
+    "end": "0x00847638",
+    "nonzero_words": 23
+   },
+   {
+    "start": "0x0084763C",
+    "end": "0x00847740",
+    "nonzero_words": 18
+   },
+   {
+    "start": "0x00847744",
+    "end": "0x00847848",
+    "nonzero_words": 18
+   },
+   {
+    "start": "0x0084784C",
+    "end": "0x00847950",
+    "nonzero_words": 19
+   },
+   {
+    "start": "0x00847954",
+    "end": "0x00847A58",
+    "nonzero_words": 20
+   },
+   {
+    "start": "0x00847A5C",
+    "end": "0x00847B60",
+    "nonzero_words": 20
+   },
+   {
+    "start": "0x00847B64",
+    "end": "0x008482B0",
+    "nonzero_words": 276
+   },
+   {
+    "start": "0x008482B4",
+    "end": "0x00848360",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x00848364",
+    "end": "0x00848650",
+    "nonzero_words": 107
+   },
+   {
+    "start": "0x00848654",
+    "end": "0x00848758",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x0084875C",
+    "end": "0x00848860",
+    "nonzero_words": 20
+   },
+   {
+    "start": "0x00848864",
+    "end": "0x00848968",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x0084896C",
+    "end": "0x00848A70",
+    "nonzero_words": 20
+   },
+   {
+    "start": "0x00848A74",
+    "end": "0x00848B78",
+    "nonzero_words": 22
+   },
+   {
+    "start": "0x00848B7C",
+    "end": "0x00848C80",
+    "nonzero_words": 22
+   },
+   {
+    "start": "0x00848C84",
+    "end": "0x00849338",
+    "nonzero_words": 266
+   },
+   {
+    "start": "0x00849350",
+    "end": "0x00849448",
+    "nonzero_words": 52
+   },
+   {
+    "start": "0x00849460",
+    "end": "0x00849498",
+    "nonzero_words": 13
+   },
+   {
+    "start": "0x008494B0",
+    "end": "0x008495E8",
+    "nonzero_words": 65
+   },
+   {
+    "start": "0x008495EC",
+    "end": "0x00849638",
+    "nonzero_words": 15
+   },
+   {
+    "start": "0x0084963C",
+    "end": "0x00849698",
+    "nonzero_words": 19
+   },
+   {
+    "start": "0x0084969C",
+    "end": "0x00849708",
+    "nonzero_words": 23
+   },
+   {
+    "start": "0x0084970C",
+    "end": "0x00849788",
+    "nonzero_words": 25
+   },
+   {
+    "start": "0x0084978C",
+    "end": "0x008497E8",
+    "nonzero_words": 19
+   },
+   {
+    "start": "0x008497EC",
+    "end": "0x00849838",
+    "nonzero_words": 16
+   },
+   {
+    "start": "0x0084983C",
+    "end": "0x00849898",
+    "nonzero_words": 19
+   },
+   {
+    "start": "0x0084989C",
+    "end": "0x00849908",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x00849910",
+    "end": "0x00849940",
+    "nonzero_words": 9
+   },
+   {
+    "start": "0x00849948",
+    "end": "0x00849970",
+    "nonzero_words": 9
+   },
+   {
+    "start": "0x00849978",
+    "end": "0x008499A0",
+    "nonzero_words": 9
+   },
+   {
+    "start": "0x008499A8",
+    "end": "0x008499F8",
+    "nonzero_words": 18
+   },
+   {
+    "start": "0x00849A00",
+    "end": "0x00849A30",
+    "nonzero_words": 9
+   },
+   {
+    "start": "0x00849A38",
+    "end": "0x00849A60",
+    "nonzero_words": 9
+   },
+   {
+    "start": "0x00849A68",
+    "end": "0x00849A90",
+    "nonzero_words": 9
+   },
+   {
+    "start": "0x00849A98",
+    "end": "0x00849AC0",
+    "nonzero_words": 9
+   },
+   {
+    "start": "0x00849AC8",
+    "end": "0x00849AF0",
+    "nonzero_words": 9
+   },
+   {
+    "start": "0x00849AF8",
+    "end": "0x00849B20",
+    "nonzero_words": 9
+   },
+   {
+    "start": "0x00849B28",
+    "end": "0x00849B78",
+    "nonzero_words": 18
+   },
+   {
+    "start": "0x00849B80",
+    "end": "0x00849BC8",
+    "nonzero_words": 15
+   },
+   {
+    "start": "0x00849BD0",
+    "end": "0x00849C00",
+    "nonzero_words": 9
+   },
+   {
+    "start": "0x00849C08",
+    "end": "0x00849CB0",
+    "nonzero_words": 36
+   },
+   {
+    "start": "0x00849CC0",
+    "end": "0x00849CC8",
+    "nonzero_words": 1
+   },
+   {
+    "start": "0x00849CE0",
+    "end": "0x00849DA0",
+    "nonzero_words": 33
+   },
+   {
+    "start": "0x00849DC0",
+    "end": "0x00849E38",
+    "nonzero_words": 24
+   },
+   {
+    "start": "0x00849E44",
+    "end": "0x00849E68",
+    "nonzero_words": 7
+   },
+   {
+    "start": "0x00849E80",
+    "end": "0x00849EB8",
+    "nonzero_words": 13
+   },
+   {
+    "start": "0x00849EC4",
+    "end": "0x00849EE8",
+    "nonzero_words": 7
+   },
+   {
+    "start": "0x00849F00",
+    "end": "0x00849F20",
+    "nonzero_words": 7
+   },
+   {
+    "start": "0x00849F40",
+    "end": "0x00849F60",
+    "nonzero_words": 7
+   },
+   {
+    "start": "0x00849F6C",
+    "end": "0x00849F70",
+    "nonzero_words": 1
+   },
+   {
+    "start": "0x00849F80",
+    "end": "0x00849FA0",
+    "nonzero_words": 7
+   },
+   {
+    "start": "0x00849FAC",
+    "end": "0x00849FB0",
+    "nonzero_words": 1
+   },
+   {
+    "start": "0x00849FB8",
+    "end": "0x00849FE0",
+    "nonzero_words": 8
+   },
+   {
+    "start": "0x00849FF0",
+    "end": "0x0084A010",
+    "nonzero_words": 7
+   },
+   {
+    "start": "0x0084A030",
+    "end": "0x0084A050",
+    "nonzero_words": 7
+   },
+   {
+    "start": "0x0084A060",
+    "end": "0x0084A0F8",
+    "nonzero_words": 30
+   },
+   {
+    "start": "0x0084A100",
+    "end": "0x0084A148",
+    "nonzero_words": 14
+   },
+   {
+    "start": "0x0084A150",
+    "end": "0x0084A198",
+    "nonzero_words": 14
+   },
+   {
+    "start": "0x0084A1A0",
+    "end": "0x0084A1F0",
+    "nonzero_words": 14
+   },
+   {
+    "start": "0x0084A1FC",
+    "end": "0x0084A270",
+    "nonzero_words": 19
+   },
+   {
+    "start": "0x00871848",
+    "end": "0x00872438",
+    "nonzero_words": 457
+   },
+   {
+    "start": "0x00872448",
+    "end": "0x00872450",
+    "nonzero_words": 2
+   },
+   {
+    "start": "0x00872460",
+    "end": "0x00872468",
+    "nonzero_words": 2
+   },
+   {
+    "start": "0x00872478",
+    "end": "0x00872480",
+    "nonzero_words": 2
+   },
+   {
+    "start": "0x00872490",
+    "end": "0x00872498",
+    "nonzero_words": 2
+   },
+   {
+    "start": "0x008724A8",
+    "end": "0x008724B8",
+    "nonzero_words": 3
+   },
+   {
+    "start": "0x008724C8",
+    "end": "0x008724D0",
+    "nonzero_words": 2
+   },
+   {
+    "start": "0x008724E0",
+    "end": "0x00872A90",
+    "nonzero_words": 231
+   },
+   {
+    "start": "0x00872B10",
+    "end": "0x00872B60",
+    "nonzero_words": 17
+   },
+   {
+    "start": "0x00872B90",
+    "end": "0x00872BA0",
+    "nonzero_words": 3
+   },
+   {
+    "start": "0x00872BB4",
+    "end": "0x00872BE0",
+    "nonzero_words": 11
+   },
+   {
+    "start": "0x00872C04",
+    "end": "0x00872C20",
+    "nonzero_words": 6
+   },
+   {
+    "start": "0x00872D10",
+    "end": "0x00872D60",
+    "nonzero_words": 15
+   },
+   {
+    "start": "0x00872DE0",
+    "end": "0x00872E10",
+    "nonzero_words": 10
+   },
+   {
+    "start": "0x00872E28",
+    "end": "0x00872E70",
+    "nonzero_words": 17
+   },
+   {
+    "start": "0x00872EE0",
+    "end": "0x00872EF0",
+    "nonzero_words": 4
+   },
+   {
+    "start": "0x00872F64",
+    "end": "0x00872FB0",
+    "nonzero_words": 19
+   },
+   {
+    "start": "0x00872FD4",
+    "end": "0x00872FF0",
+    "nonzero_words": 7
+   },
+   {
+    "start": "0x00873070",
+    "end": "0x008730C0",
+    "nonzero_words": 18
+   },
+   {
+    "start": "0x008730D0",
+    "end": "0x00873130",
+    "nonzero_words": 16
+   },
+   {
+    "start": "0x00873144",
+    "end": "0x00873170",
+    "nonzero_words": 8
+   },
+   {
+    "start": "0x00873174",
+    "end": "0x00873190",
+    "nonzero_words": 5
+   },
+   {
+    "start": "0x00873280",
+    "end": "0x00873290",
+    "nonzero_words": 3
+   },
+   {
+    "start": "0x00873690",
+    "end": "0x008736F0",
+    "nonzero_words": 18
+   },
+   {
+    "start": "0x0087B8B8",
+    "end": "0x0087DB60",
+    "nonzero_words": 1546
+   },
+   {
+    "start": "0x0087DB70",
+    "end": "0x0087DDF0",
+    "nonzero_words": 102
+   },
+   {
+    "start": "0x0087DE00",
+    "end": "0x0087E080",
+    "nonzero_words": 102
+   },
+   {
+    "start": "0x0087E160",
+    "end": "0x0087FAB0",
+    "nonzero_words": 1144
+   },
+   {
+    "start": "0x0087FAC0",
+    "end": "0x00889C60",
+    "nonzero_words": 7425
+   },
+   {
+    "start": "0x00889CD0",
+    "end": "0x0088BB50",
+    "nonzero_words": 1452
+   },
+   {
+    "start": "0x0088BBC0",
+    "end": "0x0088DCF0",
+    "nonzero_words": 1578
+   },
+   {
+    "start": "0x0088DD60",
+    "end": "0x008999E0",
+    "nonzero_words": 7522
+   },
+   {
+    "start": "0x008999E8",
+    "end": "0x00899AC0",
+    "nonzero_words": 52
+   },
+   {
+    "start": "0x00899AC4",
+    "end": "0x00899BA0",
+    "nonzero_words": 54
+   },
+   {
+    "start": "0x00899BA4",
+    "end": "0x0089C830",
+    "nonzero_words": 838
+   },
+   {
+    "start": "0x0089C848",
+    "end": "0x0089C850",
+    "nonzero_words": 2
+   },
+   {
+    "start": "0x0089C864",
+    "end": "0x0089C870",
+    "nonzero_words": 1
+   },
+   {
+    "start": "0x0089C878",
+    "end": "0x0089C890",
+    "nonzero_words": 3
+   },
+   {
+    "start": "0x0089C898",
+    "end": "0x0089C8B0",
+    "nonzero_words": 3
+   },
+   {
+    "start": "0x0089C8B8",
+    "end": "0x0089C8D0",
+    "nonzero_words": 3
+   },
+   {
+    "start": "0x0089C8D8",
+    "end": "0x0089C8F0",
+    "nonzero_words": 3
+   },
+   {
+    "start": "0x0089C8F8",
+    "end": "0x0089C910",
+    "nonzero_words": 3
+   },
+   {
+    "start": "0x0089C918",
+    "end": "0x0089C930",
+    "nonzero_words": 3
+   },
+   {
+    "start": "0x0089C938",
+    "end": "0x0089C950",
+    "nonzero_words": 3
+   },
+   {
+    "start": "0x0089D140",
+    "end": "0x0089D7B8",
+    "nonzero_words": 81
+   },
+   {
+    "start": "0x0089D7C8",
+    "end": "0x0089D7D0",
+    "nonzero_words": 2
+   },
+   {
+    "start": "0x0089D7E0",
+    "end": "0x0089D7E8",
+    "nonzero_words": 2
+   },
+   {
+    "start": "0x0089D7FC",
+    "end": "0x0089D800",
+    "nonzero_words": 1
+   },
+   {
+    "start": "0x0089D810",
+    "end": "0x0089D818",
+    "nonzero_words": 2
+   },
+   {
+    "start": "0x0089D830",
+    "end": "0x0089E7B0",
+    "nonzero_words": 800
+   },
+   {
+    "start": "0x0089E7E4",
+    "end": "0x0089EA50",
+    "nonzero_words": 98
+   },
+   {
+    "start": "0x0089EAA8",
+    "end": "0x0089EBA0",
+    "nonzero_words": 36
+   },
+   {
+    "start": "0x0089ED48",
+    "end": "0x0089EDF0",
+    "nonzero_words": 25
+   },
+   {
+    "start": "0x0089EE48",
+    "end": "0x0089EFB0",
+    "nonzero_words": 57
+   },
+   {
+    "start": "0x0089F00C",
+    "end": "0x0089F190",
+    "nonzero_words": 68
+   },
+   {
+    "start": "0x0089F1D0",
+    "end": "0x0089F290",
+    "nonzero_words": 31
+   },
+   {
+    "start": "0x0089F2E0",
+    "end": "0x0089F440",
+    "nonzero_words": 59
+   },
+   {
+    "start": "0x0089F464",
+    "end": "0x0089F520",
+    "nonzero_words": 30
+   },
+   {
+    "start": "0x0089F53C",
+    "end": "0x0089F660",
+    "nonzero_words": 40
+   },
+   {
+    "start": "0x0089F6D0",
+    "end": "0x0089F900",
+    "nonzero_words": 90
+   },
+   {
+    "start": "0x0089F950",
+    "end": "0x0089F970",
+    "nonzero_words": 6
+   },
+   {
+    "start": "0x0089F974",
+    "end": "0x0089FC00",
+    "nonzero_words": 114
+   },
+   {
+    "start": "0x0089FC18",
+    "end": "0x0089FD70",
+    "nonzero_words": 61
+   },
+   {
+    "start": "0x0089FD88",
+    "end": "0x0089FF30",
+    "nonzero_words": 72
+   },
+   {
+    "start": "0x0089FF64",
+    "end": "0x0089FFE0",
+    "nonzero_words": 21
+   },
+   {
+    "start": "0x008A0088",
+    "end": "0x008A04A0",
+    "nonzero_words": 154
+   },
+   {
+    "start": "0x008A0A70",
+    "end": "0x008A0B70",
+    "nonzero_words": 33
+   },
+   {
+    "start": "0x008A0B88",
+    "end": "0x008A1490",
+    "nonzero_words": 337
+   },
+   {
+    "start": "0x008A1A78",
+    "end": "0x008A1C60",
+    "nonzero_words": 78
+   },
+   {
+    "start": "0x008A1EE0",
+    "end": "0x008A2430",
+    "nonzero_words": 197
+   },
+   {
+    "start": "0x008A24C4",
+    "end": "0x008A2650",
+    "nonzero_words": 54
+   },
+   {
+    "start": "0x008A279C",
+    "end": "0x008A34E0",
+    "nonzero_words": 506
+   },
+   {
+    "start": "0x008A364C",
+    "end": "0x008A38B0",
+    "nonzero_words": 81
+   },
+   {
+    "start": "0x008A3E30",
+    "end": "0x008A4060",
+    "nonzero_words": 77
+   },
+   {
+    "start": "0x008A4394",
+    "end": "0x008A4D10",
+    "nonzero_words": 361
+   },
+   {
+    "start": "0x008A4D30",
+    "end": "0x008A84B0",
+    "nonzero_words": 2890
+   },
+   {
+    "start": "0x008A84C0",
+    "end": "0x008A84C8",
+    "nonzero_words": 2
+   },
+   {
+    "start": "0x008A84D8",
+    "end": "0x008A84E0",
+    "nonzero_words": 2
+   },
+   {
+    "start": "0x008A84F0",
+    "end": "0x008A84F8",
+    "nonzero_words": 2
+   },
+   {
+    "start": "0x008A850C",
+    "end": "0x008A8510",
+    "nonzero_words": 1
+   },
+   {
+    "start": "0x008A8520",
+    "end": "0x008A8528",
+    "nonzero_words": 2
+   },
+   {
+    "start": "0x008A8538",
+    "end": "0x008A8548",
+    "nonzero_words": 3
+   },
+   {
+    "start": "0x008A8558",
+    "end": "0x008A92F0",
+    "nonzero_words": 525
+   },
+   {
+    "start": "0x008A92F4",
+    "end": "0x008A9428",
+    "nonzero_words": 38
+   },
+   {
+    "start": "0x008A942C",
+    "end": "0x008AA478",
+    "nonzero_words": 875
+   },
+   {
+    "start": "0x008AA480",
+    "end": "0x008AA4C0",
+    "nonzero_words": 8
+   },
+   {
+    "start": "0x008AA4C8",
+    "end": "0x008AA680",
+    "nonzero_words": 45
+   }
+  ]
+ },
+ "ETC.BIN": {
+  "functions": 3679,
+  "span": [
+   "0x006C6D40",
+   "0x006EE62C"
+  ],
+  "covered_bytes": 155040,
+  "unlifted_functions": 69,
+  "truncated_functions": 0,
+  "mismatched_functions": 0,
+  "nonzero_gaps": [
+   {
+    "start": "0x006ECF9C",
+    "end": "0x006EE138",
+    "nonzero_words": 909
+   },
+   {
+    "start": "0x006EE13C",
+    "end": "0x006EE148",
+    "nonzero_words": 2
+   },
+   {
+    "start": "0x006EE14C",
+    "end": "0x006EE158",
+    "nonzero_words": 2
+   },
+   {
+    "start": "0x006EE15C",
+    "end": "0x006EE168",
+    "nonzero_words": 2
+   },
+   {
+    "start": "0x006EE16C",
+    "end": "0x006EE178",
+    "nonzero_words": 2
+   },
+   {
+    "start": "0x006EE17C",
+    "end": "0x006EE188",
+    "nonzero_words": 2
+   },
+   {
+    "start": "0x006EE18C",
+    "end": "0x006EE198",
+    "nonzero_words": 2
+   },
+   {
+    "start": "0x006EE19C",
+    "end": "0x006EE1A8",
+    "nonzero_words": 2
+   },
+   {
+    "start": "0x006EE1AC",
+    "end": "0x006EE1B8",
+    "nonzero_words": 2
+   },
+   {
+    "start": "0x006EE1BC",
+    "end": "0x006EE1C8",
+    "nonzero_words": 2
+   },
+   {
+    "start": "0x006EE1CC",
+    "end": "0x006EE1D8",
+    "nonzero_words": 2
+   },
+   {
+    "start": "0x006EE1DC",
+    "end": "0x006EE1E8",
+    "nonzero_words": 2
+   },
+   {
+    "start": "0x006EE1EC",
+    "end": "0x006EE1F8",
+    "nonzero_words": 2
+   },
+   {
+    "start": "0x006EE1FC",
+    "end": "0x006EE208",
+    "nonzero_words": 2
+   },
+   {
+    "start": "0x006EE20C",
+    "end": "0x006EE218",
+    "nonzero_words": 2
+   },
+   {
+    "start": "0x006EE21C",
+    "end": "0x006EE228",
+    "nonzero_words": 2
+   },
+   {
+    "start": "0x006EE22C",
+    "end": "0x006EE238",
+    "nonzero_words": 2
+   },
+   {
+    "start": "0x006EE23C",
+    "end": "0x006EE248",
+    "nonzero_words": 2
+   },
+   {
+    "start": "0x006EE24C",
+    "end": "0x006EE258",
+    "nonzero_words": 2
+   },
+   {
+    "start": "0x006EE298",
+    "end": "0x006EE2F8",
+    "nonzero_words": 14
+   },
+   {
+    "start": "0x006EE300",
+    "end": "0x006EE308",
+    "nonzero_words": 1
+   },
+   {
+    "start": "0x006EE310",
+    "end": "0x006EE318",
+    "nonzero_words": 1
+   },
+   {
+    "start": "0x006EE31C",
+    "end": "0x006EE328",
+    "nonzero_words": 2
+   },
+   {
+    "start": "0x006EE32C",
+    "end": "0x006EE338",
+    "nonzero_words": 2
+   },
+   {
+    "start": "0x006EE33C",
+    "end": "0x006EE348",
+    "nonzero_words": 2
+   },
+   {
+    "start": "0x006EE34C",
+    "end": "0x006EE358",
+    "nonzero_words": 2
+   },
+   {
+    "start": "0x006EE390",
+    "end": "0x006EE3A8",
+    "nonzero_words": 5
+   },
+   {
+    "start": "0x006EE3AC",
+    "end": "0x006EE3B8",
+    "nonzero_words": 1
+   },
+   {
+    "start": "0x006EE3BC",
+    "end": "0x006EE3C8",
+    "nonzero_words": 2
+   },
+   {
+    "start": "0x006EE3D8",
+    "end": "0x006EE3E8",
+    "nonzero_words": 3
+   },
+   {
+    "start": "0x006EE3EC",
+    "end": "0x006EE3F8",
+    "nonzero_words": 1
+   },
+   {
+    "start": "0x006EE3FC",
+    "end": "0x006EE408",
+    "nonzero_words": 2
+   },
+   {
+    "start": "0x006EE40C",
+    "end": "0x006EE418",
+    "nonzero_words": 1
+   },
+   {
+    "start": "0x006EE41C",
+    "end": "0x006EE428",
+    "nonzero_words": 2
+   },
+   {
+    "start": "0x006EE45C",
+    "end": "0x006EE468",
+    "nonzero_words": 1
+   },
+   {
+    "start": "0x006EE46C",
+    "end": "0x006EE478",
+    "nonzero_words": 2
+   },
+   {
+    "start": "0x006EE494",
+    "end": "0x006EE498",
+    "nonzero_words": 1
+   },
+   {
+    "start": "0x006EE4B4",
+    "end": "0x006EE4B8",
+    "nonzero_words": 1
+   },
+   {
+    "start": "0x006EE4BC",
+    "end": "0x006EE4C8",
+    "nonzero_words": 1
+   },
+   {
+    "start": "0x006EE4CC",
+    "end": "0x006EE4D8",
+    "nonzero_words": 2
+   },
+   {
+    "start": "0x006EE510",
+    "end": "0x006EE528",
+    "nonzero_words": 5
+   },
+   {
+    "start": "0x006EE52C",
+    "end": "0x006EE538",
+    "nonzero_words": 1
+   },
+   {
+    "start": "0x006EE53C",
+    "end": "0x006EE548",
+    "nonzero_words": 2
+   },
+   {
+    "start": "0x006EE54C",
+    "end": "0x006EE558",
+    "nonzero_words": 2
+   },
+   {
+    "start": "0x006EE55C",
+    "end": "0x006EE568",
+    "nonzero_words": 3
+   },
+   {
+    "start": "0x006EE56C",
+    "end": "0x006EE578",
+    "nonzero_words": 2
+   },
+   {
+    "start": "0x006EE57C",
+    "end": "0x006EE588",
+    "nonzero_words": 3
+   },
+   {
+    "start": "0x006EE590",
+    "end": "0x006EE598",
+    "nonzero_words": 1
+   },
+   {
+    "start": "0x006EE5B4",
+    "end": "0x006EE5B8",
+    "nonzero_words": 1
+   },
+   {
+    "start": "0x006EE5BC",
+    "end": "0x006EE5C8",
+    "nonzero_words": 2
+   },
+   {
+    "start": "0x006EE5CC",
+    "end": "0x006EE5F8",
+    "nonzero_words": 10
+   },
+   {
+    "start": "0x006EE600",
+    "end": "0x006EE608",
+    "nonzero_words": 1
+   },
+   {
+    "start": "0x006EE624",
+    "end": "0x006EE628",
+    "nonzero_words": 1
+   }
+  ]
  }
 }
