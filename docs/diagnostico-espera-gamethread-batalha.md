@@ -74,3 +74,7 @@ Campos de `[edo-diag:wait]`:
 
 A linha do tempo em `t` separa as fases. Atraso abaixo de 20 ms indica intro ou
 menu, e atraso no teto (~63 ms) indica a luta limitada por CPU.
+
+## Custo do relógio do host
+
+Com o clocksource do Linux em `hpet`, cada `steady_clock::now()` custa cerca de 1,2 µs. Nos carregamentos, `processDueDeadlines` lia o relógio a cada retorno ao scheduler e derrubava o VBlank para 4 a 40/s. O patch 0088 só lê o relógio quando há prazo vencido. Confira o clocksource em `/sys/devices/system/clocksource/clocksource0/current_clocksource` e evite leituras de relógio em caminhos quentes.
