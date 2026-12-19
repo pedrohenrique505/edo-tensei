@@ -1519,3 +1519,56 @@ PS2_REGISTER_GAME_OVERRIDE("Naruto Shippuden: Ultimate Ninja 5 (PAL)", "SLES_556
 
 // Executor nativo dos microprogramas VU0 (compilação rápida em TU separado do vu1_recompiled.cpp).
 #include "edo_vu0_native.inc"
+
+namespace
+{
+std::string g_vu1DumpDir;
+
+bool dumpVu1Microprogram(uint64_t codeHash, VU1State &st, uint8_t *vuData, uint32_t dataSize, GS &,
+                         PS2Memory *memory, uint64_t *, uint64_t *, bool)
+{
+    if (!memory || vuData != memory->getVU1Data())
+        return false;
+    static std::unordered_map<uint64_t, std::unordered_map<uint32_t, uint32_t>> seen;
+    const bool newImage = seen.find(codeHash) == seen.end();
+    const uint32_t call = ++seen[codeHash][st.pc];
+    if (call != 1u && call != 10u && call != 100u)
+        return false;
+    char name[32];
+    std::snprintf(name, sizeof(name), "%016llx", static_cast<unsigned long long>(codeHash));
+    char input[64];
+    std::snprintf(input, sizeof(input), "/%s_%04x_%u.in", name, st.pc, call);
+    if (FILE *f = std::fopen((g_vu1DumpDir + input).c_str(), "wb"))
+    {
+        std::fwrite(&st, 1, sizeof(st), f);
+        std::fwrite(vuData, 1, dataSize, f);
+        std::fclose(f);
+    }
+    if (call != 1u)
+        return false;
+    bool ok = true;
+    if (newImage)
+    {
+        FILE *f = std::fopen((g_vu1DumpDir + "/" + name + ".bin").c_str(), "wb");
+        ok = f && std::fwrite(memory->getVU1Code(), 1, PS2_VU1_CODE_SIZE, f) == PS2_VU1_CODE_SIZE;
+        if (f)
+            std::fclose(f);
+    }
+    FILE *entries = std::fopen((g_vu1DumpDir + "/entries.txt").c_str(), "a");
+    ok = ok && entries && std::fprintf(entries, "%s %04x\n", name, st.pc) > 0;
+    if (entries)
+        std::fclose(entries);
+    std::fprintf(stderr, "[edo-vu1-dump] %s %s pc=0x%04X\n", ok ? "novo" : "FALHOU", name, st.pc);
+    return false;
+}
+
+const bool g_vu1DumpRegistered = []
+{
+    const char *dir = std::getenv("EDO_DUMP_VU1_DIR");
+    if (!dir || !*dir)
+        return false;
+    g_vu1DumpDir = dir;
+    ps2_vu1_register_native_executor(&dumpVu1Microprogram);
+    return true;
+}();
+} // namespace
