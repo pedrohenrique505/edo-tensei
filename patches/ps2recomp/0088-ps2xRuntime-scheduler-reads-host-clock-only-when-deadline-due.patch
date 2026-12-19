@@ -1,0 +1,20 @@
+diff --git a/ps2xRuntime/src/lib/Kernel/EeScheduler.cpp b/ps2xRuntime/src/lib/Kernel/EeScheduler.cpp
+index f3a4a0d..32c391a 100644
+--- a/ps2xRuntime/src/lib/Kernel/EeScheduler.cpp
++++ b/ps2xRuntime/src/lib/Kernel/EeScheduler.cpp
+@@ -1921,7 +1921,6 @@ void EeScheduler::processDueDeadlines()
+         std::chrono::steady_clock::time_point pacingDeadline{};
+         {
+             std::unique_lock lock(m_eventMutex);
+-            const auto now = std::chrono::steady_clock::now();
+             for (const ScheduledEvent &item : m_deadlines)
+             {
+                 if (item.deadlineCycle <= m_eeCycle &&
+@@ -1938,6 +1937,7 @@ void EeScheduler::processDueDeadlines()
+                 return;
+             }
+ 
++            const auto now = std::chrono::steady_clock::now();
+             if (now < pacingDeadline)
+             {
+                 const bool diag = waitDiagEnabled();
