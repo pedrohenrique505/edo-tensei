@@ -1,0 +1,94 @@
+diff --git i/ps2xRecomp/src/lib/mmi_translation_helpers.cpp w/ps2xRecomp/src/lib/mmi_translation_helpers.cpp
+index 351d449..4a70a93 100644
+--- i/ps2xRecomp/src/lib/mmi_translation_helpers.cpp
++++ w/ps2xRecomp/src/lib/mmi_translation_helpers.cpp
+@@ -384,16 +384,15 @@ namespace ps2recomp
+ 
+     std::string CodeGenerator::translatePMADDH(const Instruction &inst)
+     {
+-        // Parallel multiply add halfword -> results to HI/LO and rd
+-        return fmt::format("{{ __m128i prod = _mm_madd_epi16(GPR_VEC(ctx, {}), GPR_VEC(ctx, {})); \n" // Packed multiply and add adjacent pairs
+-                           "   int32_t p0 = _mm_cvtsi128_si32(prod); \n"
+-                           "   int32_t p1 = _mm_cvtsi128_si32(_mm_srli_si128(prod, 4)); \n"
+-                           "   int32_t p2 = _mm_cvtsi128_si32(_mm_srli_si128(prod, 8)); \n"
+-                           "   int32_t p3 = _mm_cvtsi128_si32(_mm_srli_si128(prod, 12)); \n"
+-                           "   int64_t acc = Ps2HiLoToU64(ctx->hi, ctx->lo); \n"
+-                           "   acc += (int64_t)p0 + (int64_t)p1 + (int64_t)p2 + (int64_t)p3; \n"
+-                           "   ctx->lo = (uint32_t)acc; ctx->hi = (uint32_t)(acc >> 32); \n"
+-                           "   SET_GPR_U64(ctx, {}, acc); }}",
++        return fmt::format("{{ __m128i rs = GPR_VEC(ctx, {}); __m128i rt = GPR_VEC(ctx, {}); \n"
++                           "   __m128i pl = _mm_mullo_epi16(rs, rt); __m128i ph = _mm_mulhi_epi16(rs, rt); \n"
++                           "   __m128i p03 = _mm_unpacklo_epi16(pl, ph); __m128i p47 = _mm_unpackhi_epi16(pl, ph); \n"
++                           "   __m128i lo = _mm_unpacklo_epi64(p03, p47); __m128i hi = _mm_unpackhi_epi64(p03, p47); \n"
++                           "   lo = _mm_add_epi32(_mm_set_epi64x((int64_t)ctx->lo1, (int64_t)ctx->lo), lo); \n"
++                           "   hi = _mm_add_epi32(_mm_set_epi64x((int64_t)ctx->hi1, (int64_t)ctx->hi), hi); \n"
++                           "   ctx->lo = (uint64_t)_mm_cvtsi128_si64(lo); ctx->lo1 = (uint64_t)_mm_extract_epi64(lo, 1); \n"
++                           "   ctx->hi = (uint64_t)_mm_cvtsi128_si64(hi); ctx->hi1 = (uint64_t)_mm_extract_epi64(hi, 1); \n"
++                           "   SET_GPR_VEC(ctx, {}, _mm_blend_epi16(lo, _mm_slli_epi64(hi, 32), 0xCC)); }}",
+                            inst.rs, inst.rt, inst.rd);
+     }
+ 
+@@ -419,15 +418,15 @@ namespace ps2recomp
+ 
+     std::string CodeGenerator::translatePMSUBH(const Instruction &inst)
+     {
+-        return fmt::format("{{ __m128i prod = _mm_madd_epi16(GPR_VEC(ctx, {}), GPR_VEC(ctx, {})); \n"
+-                           "   int32_t p0 = _mm_cvtsi128_si32(prod); \n"
+-                           "   int32_t p1 = _mm_cvtsi128_si32(_mm_srli_si128(prod, 4)); \n"
+-                           "   int32_t p2 = _mm_cvtsi128_si32(_mm_srli_si128(prod, 8)); \n"
+-                           "   int32_t p3 = _mm_cvtsi128_si32(_mm_srli_si128(prod, 12)); \n"
+-                           "   int64_t acc = Ps2HiLoToU64(ctx->hi, ctx->lo); \n"
+-                           "   acc -= (int64_t)p0 + (int64_t)p1 + (int64_t)p2 + (int64_t)p3; \n"
+-                           "   ctx->lo = (uint32_t)acc; ctx->hi = (uint32_t)(acc >> 32); \n"
+-                           "   SET_GPR_U64(ctx, {}, acc); }}",
++        return fmt::format("{{ __m128i rs = GPR_VEC(ctx, {}); __m128i rt = GPR_VEC(ctx, {}); \n"
++                           "   __m128i pl = _mm_mullo_epi16(rs, rt); __m128i ph = _mm_mulhi_epi16(rs, rt); \n"
++                           "   __m128i p03 = _mm_unpacklo_epi16(pl, ph); __m128i p47 = _mm_unpackhi_epi16(pl, ph); \n"
++                           "   __m128i lo = _mm_unpacklo_epi64(p03, p47); __m128i hi = _mm_unpackhi_epi64(p03, p47); \n"
++                           "   lo = _mm_sub_epi32(_mm_set_epi64x((int64_t)ctx->lo1, (int64_t)ctx->lo), lo); \n"
++                           "   hi = _mm_sub_epi32(_mm_set_epi64x((int64_t)ctx->hi1, (int64_t)ctx->hi), hi); \n"
++                           "   ctx->lo = (uint64_t)_mm_cvtsi128_si64(lo); ctx->lo1 = (uint64_t)_mm_extract_epi64(lo, 1); \n"
++                           "   ctx->hi = (uint64_t)_mm_cvtsi128_si64(hi); ctx->hi1 = (uint64_t)_mm_extract_epi64(hi, 1); \n"
++                           "   SET_GPR_VEC(ctx, {}, _mm_blend_epi16(lo, _mm_slli_epi64(hi, 32), 0xCC)); }}",
+                            inst.rs, inst.rt, inst.rd);
+     }
+ 
+@@ -472,15 +471,13 @@ namespace ps2recomp
+ 
+     std::string CodeGenerator::translatePMULTH(const Instruction &inst)
+     {
+-        // Parallel multiply halfword, results sum to HI/LO and rd
+-        return fmt::format("{{ __m128i prod = _mm_madd_epi16(GPR_VEC(ctx, {}), GPR_VEC(ctx, {})); \n"
+-                           "   int32_t p0 = _mm_cvtsi128_si32(prod); \n"
+-                           "   int32_t p1 = _mm_cvtsi128_si32(_mm_srli_si128(prod, 4)); \n"
+-                           "   int32_t p2 = _mm_cvtsi128_si32(_mm_srli_si128(prod, 8)); \n"
+-                           "   int32_t p3 = _mm_cvtsi128_si32(_mm_srli_si128(prod, 12)); \n"
+-                           "   int64_t result = (int64_t)p0 + (int64_t)p1 + (int64_t)p2 + (int64_t)p3; \n"
+-                           "   ctx->lo = (uint32_t)result; ctx->hi = (uint32_t)(result >> 32); \n"
+-                           "   SET_GPR_U64(ctx, {}, result); }}",
++        return fmt::format("{{ __m128i rs = GPR_VEC(ctx, {}); __m128i rt = GPR_VEC(ctx, {}); \n"
++                           "   __m128i pl = _mm_mullo_epi16(rs, rt); __m128i ph = _mm_mulhi_epi16(rs, rt); \n"
++                           "   __m128i p03 = _mm_unpacklo_epi16(pl, ph); __m128i p47 = _mm_unpackhi_epi16(pl, ph); \n"
++                           "   __m128i lo = _mm_unpacklo_epi64(p03, p47); __m128i hi = _mm_unpackhi_epi64(p03, p47); \n"
++                           "   ctx->lo = (uint64_t)_mm_cvtsi128_si64(lo); ctx->lo1 = (uint64_t)_mm_extract_epi64(lo, 1); \n"
++                           "   ctx->hi = (uint64_t)_mm_cvtsi128_si64(hi); ctx->hi1 = (uint64_t)_mm_extract_epi64(hi, 1); \n"
++                           "   SET_GPR_VEC(ctx, {}, _mm_blend_epi16(lo, _mm_slli_epi64(hi, 32), 0xCC)); }}",
+                            inst.rs, inst.rt, inst.rd);
+     }
+ 
+@@ -586,13 +583,13 @@ namespace ps2recomp
+ 
+     std::string CodeGenerator::translatePMTHI(const Instruction &inst)
+     {
+-        return fmt::format("ctx->hi = GPR_U32(ctx, {});", inst.rs); // PMTHI uses standard HI/LO
++        return fmt::format("{{ __m128i val = GPR_VEC(ctx, {}); ctx->hi = (uint64_t)_mm_cvtsi128_si64(val); ctx->hi1 = (uint64_t)_mm_extract_epi64(val, 1); }}", inst.rs);
+     }
+ 
+ 
+     std::string CodeGenerator::translatePMTLO(const Instruction &inst)
+     {
+-        return fmt::format("ctx->lo = GPR_U32(ctx, {});", inst.rs); // PMTLO uses standard HI/LO
++        return fmt::format("{{ __m128i val = GPR_VEC(ctx, {}); ctx->lo = (uint64_t)_mm_cvtsi128_si64(val); ctx->lo1 = (uint64_t)_mm_extract_epi64(val, 1); }}", inst.rs);
+     }
+ 
+ 
