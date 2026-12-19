@@ -49,3 +49,13 @@ g++ -std=c++20 -march=x86-64-v3 -O2 -fno-strict-aliasing -ffp-contract=off \
 
 "$run_dir/harness" "$run_dir/cases.txt" "$run_dir/result.txt"
 "$python" "$isa_dir/isa_fuzz.py" verify --dir "$run_dir" $keep_going
+
+mmi_dir="$build_dir/mmi-hw"
+mkdir -p "$mmi_dir"
+"$python" "$isa_dir/mmi_hw.py" generate --dir "$mmi_dir"
+"$build_dir/isa_codegen" "$mmi_dir/encodings.txt" "$mmi_dir/encodings.inc"
+g++ -std=c++20 -march=x86-64-v3 -O2 -fno-strict-aliasing -ffp-contract=off \
+    -I"$mmi_dir" -I"$runtime_include" -I"$runtime_include/../src/lib" -I"$runtime_include/../../ps2xIOP/include" \
+    "$isa_dir/mmi_hw_harness.cpp" -o "$mmi_dir/harness"
+"$mmi_dir/harness" "$mmi_dir/cases.txt" "$mmi_dir/result.txt"
+"$python" "$isa_dir/mmi_hw.py" verify --dir "$mmi_dir"
