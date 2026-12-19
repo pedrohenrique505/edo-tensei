@@ -48,7 +48,6 @@ set(RT_DIR "${PS2RECOMP_DIR}/ps2xRuntime")
 file(GLOB EDO_GENERATED_SOURCES "${EDO_GENERATED_DIR}/*.cpp")
 list(REMOVE_ITEM EDO_GENERATED_SOURCES
     "${EDO_GENERATED_DIR}/register_functions.cpp"
-    "${EDO_GENERATED_DIR}/vu1_recompiled.cpp"
 )
 list(SORT EDO_GENERATED_SOURCES)
 
@@ -188,8 +187,24 @@ if(PS2X_ENABLE_DEBUG_UI)
     target_compile_definitions(edo-tensei PRIVATE PS2X_ENABLE_DEBUG_UI=1)
 endif()
 
-if(EXISTS "${EDO_GENERATED_DIR}/vu1_recompiled.cpp")
-    set_source_files_properties("${EDO_GENERATED_DIR}/vu1_recompiled.cpp"
-        PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
-    target_sources(edo-tensei PRIVATE "${EDO_GENERATED_DIR}/vu1_recompiled.cpp")
+set(EDO_VU1_CAPTURES "${CMAKE_CURRENT_SOURCE_DIR}/ghidra/export/vu1" CACHE PATH "Capturas da VU1 Code RAM")
+if(EXISTS "${EDO_VU1_CAPTURES}/entries.txt")
+    file(GLOB EDO_VU1_IMAGES CONFIGURE_DEPENDS "${EDO_VU1_CAPTURES}/*.bin")
+    set(EDO_VU1_NATIVE_CPP "${CMAKE_CURRENT_BINARY_DIR}/vu1/vu1_recompiled.cpp")
+    find_package(Python3 REQUIRED COMPONENTS Interpreter)
+    add_custom_command(OUTPUT "${EDO_VU1_NATIVE_CPP}"
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/gen_vu1_native.py"
+            --routines "${EDO_VU1_CAPTURES}" "${EDO_VU1_NATIVE_CPP}"
+        DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/tools/gen_vu1_native.py"
+            "${EDO_VU1_CAPTURES}/entries.txt" ${EDO_VU1_IMAGES}
+        VERBATIM)
+    target_sources(edo-tensei PRIVATE "${EDO_VU1_NATIVE_CPP}")
+
+    add_executable(edo-vu1-check EXCLUDE_FROM_ALL tests/vu1/native_vs_interpreter.cpp)
+    set_source_files_properties(tests/vu1/native_vs_interpreter.cpp PROPERTIES OBJECT_DEPENDS "${EDO_VU1_NATIVE_CPP}")
+    target_include_directories(edo-vu1-check PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/vu1")
+    target_link_libraries(edo-vu1-check PRIVATE ps2_runtime)
+else()
+    message(WARNING "Sem capturas VU1 em ${EDO_VU1_CAPTURES}: o jogo vai rodar com a VU1 interpretada, muito lento. "
+        "Veja 'Capturar a VU1' em docs/setup.md.")
 endif()
