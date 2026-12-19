@@ -32,3 +32,18 @@ tools/run_edo.sh
 ```
 
 Para preparar os overlays de ADV, BTL e ETC, rode `tools/export_overlays.sh`, `python3 tools/recomp_overlays.py` e `tools/audit/generated_stamp.py write` antes de configurar o build.
+
+## Capturar a VU1
+
+O build traduz para C++ as rotinas da VU1 capturadas em `ghidra/export/vu1/`. Sem as capturas, a VU1 roda no interpretador: cerca de 19 FPS no menu principal e 5 na luta, contra 60 e 30 com as rotinas nativas. O CMake avisa quando elas faltam.
+
+```bash
+mkdir -p ghidra/export/vu1
+EDO_DUMP_VU1_DIR="$PWD/ghidra/export/vu1" tools/run_edo.sh
+cmake --build build --target edo-tensei
+make vu1
+```
+
+Na primeira captura, rode `cmake -S . -B build` antes do build. Jogue pelas telas que interessam: só entra o que for executado. Capturas novas somam às existentes. Durante o jogo, `[edo-vu1] sem rotina nativa` no log indica uma rotina que ainda falta capturar.
+
+Cada função gerada cobre os pares alcançáveis a partir de um PC de entrada, e o despacho compara esses pares com a VU1 Code RAM. Duas imagens que diferem só em código não executado usam a mesma função.

@@ -158,26 +158,4 @@ Compara o retorno da função MIPS recompilada contra o equivalente nativo em C+
 7. **Dependência do overlay visual e screenshots:** o painel `F2` e o overlay 3D→2D requerem build com `PS2X_ENABLE_DEBUG_UI=ON` (padrão atual em `build/`). A captura de screenshots (`--screenshot-on-anomaly`) requer `EDO_ENABLE_PARALLEL_GS=ON` com `EDO_GS_BACKEND=gpu-present` ou `gpu-shadow`. O modo CLI (`report.txt`, `events.jsonl`, `snapshot.txt`) funciona independentemente da UI.
 8. **Armadilha de rebuild:** ao estender o debugger, edite `runtime/debug/battle_debugger.{h,cpp}` (rebuild em ~8–15s). Evite criar novos `.cpp` em `runtime/debug/` sem necessidade (aciona regeração do CMake de ~3,5 min por causa de `CONFIGURE_DEPENDS`) e **nunca** edite `ps2_runtime_macros.h` ou `ps2_runtime.h` para probes (invalida o PCH e dispara rebuild de ~38 min).
 
-## Regenerar a VU1 nativa para a Luta Livre
-
-Uma captura manual registrou cerca de 3,5 FPS com mais de 8 mil chamadas por segundo
-no interpretador da VU1. Quatro dos microprogramas mais caros diferiam dos dumps
-já usados pelo executor nativo em um único par de instruções a `0x0C28`, zerado
-nessa captura. O gerador inclui essas variantes ao encontrar os dumps originais.
-Cada variante tem código próprio e a seleção usa o hash dos 16 KiB completos.
-
-```bash
-python3 tools/gen_vu1_native.py .cache/match-diag/vu1_dumps/*.bin generated/vu1_recompiled.cpp
-/home/zathura/Projects/GhidraMCP/.venv/bin/ninja -C build edo-tensei
-```
-
-Para capturar todos os microprogramas de uma luta, rode a captura com
-`EDO_DIAG_GS=1 EDO_DUMP_VU1_DIR=<dir>` (o perfil por hash só fica ativo
-enquanto o overlay `BTL` está carregado) e copie os `.bin` para
-`.cache/match-diag/vu1_dumps/`. Com os 30 microprogramas da Luta Livre
-compilados, a luta passou de ~18 para ~26 FPS de batalha; antes, dez deles
-rodavam no interpretador (~13% da GameThread em média).
-
-Passe outros dumps de VU1 antes do argumento de saída para incluir microprogramas
-de outros confrontos. O gerador aceita os dumps completos e elimina duplicatas
-pelo hash. A tradução gerada fica em `generated/`.
+VU1 nativa e captura de microprogramas: ver [`setup.md`](setup.md#capturar-a-vu1).

@@ -10,7 +10,7 @@ cmake --build build --target edo-tensei
 
 - **Rebuild rápido (~8–15s):** concentre edições nos `.cpp` já existentes em `runtime/` (`runtime/overrides/edo_overrides.cpp`, `runtime/debug/battle_debugger.{h,cpp}`, `runtime/parallel_gs/edo_parallel_gs.cpp`) ou em `ps2_debug_panel.cpp`. Criar novos `.cpp` em `runtime/` dispara `CONFIGURE_DEPENDS` (~3,5 min).
 - **Headers no PCH:** coloque probes e diagnósticos nos `.cpp` de `runtime/` em vez de `external/PS2Recomp/ps2xRuntime/include/ps2_runtime_macros.h` ou `ps2_runtime.h` (ambos estão no PCH e recompilam ~4500 TUs).
-- **Microprogramas VU0/VU1 nativos:** para adicionar ou iterar microprogramas sem recompilar `generated/vu1_recompiled.cpp`, gere um `.inc` via `tools/gen_vu1_native.py` e inclua em `runtime/overrides/edo_vu0_native.inc` (registrado em `ps2_vu1_register_native_executor`, que aceita múltiplos executores).
+- **Microprogramas nativos:** a VU1 é gerada no build a partir das capturas em `ghidra/export/vu1/` (ver "Capturar a VU1" em `docs/setup.md`; valide com `make vu1`). A VU0 fica em `runtime/overrides/edo_vu0_native.inc`.
 - **Patches upstream:** salve toda alteração definitiva em `external/PS2Recomp/` como patch numerado em `patches/ps2recomp/`.
 - **Gate:** `make check` antes de cada commit; valores esperados vêm sempre de um oráculo (Unicorn, vetores de hardware, PCSX2, outro run), nunca de constantes escritas no teste. Override novo ou alterado → `tools/audit/override_ledger.py write` e revise o diff.
 - **GS assíncrono:** o sink `paraLLEl-GS` processa pacotes GIF e scanouts em worker thread dedicada; use `EDO_GS_SYNC=1` para isolar regressões em modo síncrono.
