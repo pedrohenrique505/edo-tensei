@@ -159,3 +159,7 @@ Compara o retorno da função MIPS recompilada contra o equivalente nativo em C+
 8. **Armadilha de rebuild:** ao estender o debugger, edite `runtime/debug/battle_debugger.{h,cpp}` (rebuild em ~8–15s). Evite criar novos `.cpp` em `runtime/debug/` sem necessidade (aciona regeração do CMake de ~3,5 min por causa de `CONFIGURE_DEPENDS`) e **nunca** edite `ps2_runtime_macros.h` ou `ps2_runtime.h` para probes (invalida o PCH e dispara rebuild de ~38 min).
 
 VU1 nativa e captura de microprogramas: ver [`setup.md`](setup.md#capturar-a-vu1).
+
+## Cadência da luta
+
+A batalha atualiza 30 vezes por segundo e produz 30 quadros únicos por segundo com o VBlank em 60/s. O `fps` de `[DEBUG-prof:gs]` conta apresentações e pode marcar até 60 com quadros repetidos. Para medir quadros únicos, use `EDO_TRACE_SCANOUT=1` e compare os hashes; para atualizações de batalha, use `--trace-fighters`.
