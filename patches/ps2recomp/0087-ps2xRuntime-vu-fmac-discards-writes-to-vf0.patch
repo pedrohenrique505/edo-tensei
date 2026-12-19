@@ -1,0 +1,23 @@
+diff --git a/ps2xRuntime/src/lib/vu/ps2_vu1_upper.cpp b/ps2xRuntime/src/lib/vu/ps2_vu1_upper.cpp
+index 1c7f043..dfeaf62 100644
+--- a/ps2xRuntime/src/lib/vu/ps2_vu1_upper.cpp
++++ b/ps2xRuntime/src/lib/vu/ps2_vu1_upper.cpp
+@@ -62,7 +62,8 @@ void VU1Interpreter::execUpper(uint32_t instr)
+     uint8_t fs = FS(instr);
+     uint8_t fd = FD(instr);
+ 
+-    float *vd = m_state.vf[fd];
++    float discarded[4];
++    float *vd = fd != 0u ? m_state.vf[fd] : discarded;
+     const float *rawVs = m_state.vf[fs];
+     const float *rawVt = m_state.vf[ft];
+     const float *rawAcc = m_state.acc;
+@@ -322,7 +323,7 @@ void VU1Interpreter::execUpper(uint32_t instr)
+     case 0x3F:
+     {
+         const uint8_t specialOp = static_cast<uint8_t>((instr & 0x3u) | ((instr >> 4) & 0x7Cu));
+-        float *vtDest = m_state.vf[ft];
++        float *vtDest = ft != 0u ? m_state.vf[ft] : discarded;
+ 
+         switch (specialOp)
+         {

@@ -92,6 +92,6 @@
   "pins": {
     "PS2Recomp": "e5636981a1c9de368f6b71e819c3dc188dfedbf4",
     "paraLLEl-GS": "cc6184af7e0c03da603045ca371ffa5dae9b0655",
-    "patches/ps2recomp": "b30a1755dd57433abb7772efca34c33dcd6d46d73575ebadb5650af1aabf47d0"
+    "patches/ps2recomp": "b3a68e75ad9a089c00b14ed915db25bcdd6595fd80fcff8f7b00118719463096"
   }
 }
